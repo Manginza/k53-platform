@@ -8,7 +8,7 @@
  */
 import Link from 'next/link'
 import { ACCESS_PRICE } from '@/lib/contact'
-import { FULL_TEST_URL, QUESTIONS_PATH } from '@/lib/k53-sample-questions'
+import { FREE_TEST_URL, FULL_TEST_URL, QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import {
   GUIDES, GUIDES_REVIEWED_LABEL, SOURCES,
   faqPageSchema, guideArticleSchema,
@@ -68,11 +68,11 @@ export function PracticeCta({ heading, body }: { heading: string; body: string }
         <p className="mt-1 text-sm leading-6 text-green-800">{body}</p>
       </div>
       <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-        <Link href={QUESTIONS_PATH} className="rounded-full bg-green-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-green-700">
-          Free K53 questions
+        <Link href={FREE_TEST_URL} className="rounded-full bg-green-600 px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-green-700">
+          Take the free practice test
         </Link>
-        <Link href={FULL_TEST_URL} className="text-center text-sm font-semibold text-green-800 hover:underline">
-          Try a timed practice test →
+        <Link href={QUESTIONS_PATH} className="text-center text-sm font-semibold text-green-800 hover:underline">
+          Free questions &amp; answers →
         </Link>
       </div>
     </aside>
@@ -122,11 +122,11 @@ export default function GuidePage({
           <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{guide.h1}</h1>
           <div className="mt-5 space-y-3 text-base leading-relaxed text-blue-50 sm:text-lg">{answer}</div>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href={QUESTIONS_PATH} className="rounded-full bg-accent-400 px-6 py-3 text-center text-sm font-bold text-brand-950 hover:bg-yellow-300">
-              Practise free K53 questions
+            <Link href={FREE_TEST_URL} className="rounded-full bg-accent-400 px-6 py-3 text-center text-sm font-bold text-brand-950 hover:bg-yellow-300">
+              Take the free practice test
             </Link>
             <Link href={FULL_TEST_URL} className="rounded-full border-2 border-blue-300 px-6 py-3 text-center text-sm font-bold hover:bg-brand-600">
-              Take a free timed test
+              Full timed test (register once)
             </Link>
           </div>
           <p className="mt-6 text-xs text-blue-200">

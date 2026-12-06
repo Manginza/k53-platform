@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PROVINCES, provinceBySlug, provinceFromParam } from './directory'
-import { SAMPLE_QUESTION_COUNT, SAMPLE_SECTIONS, questionsFaqSchema } from './k53-sample-questions'
+import { SAMPLE_QUESTION_COUNT, SAMPLE_SECTIONS, questionsQuizSchema } from './k53-sample-questions'
 import { absoluteUrl, breadcrumbSchema, jsonLd } from './site'
 import { GUIDE_LIST, SOURCES, faqPageSchema, guideMetadata } from './guides'
 
@@ -54,10 +54,10 @@ describe('free K53 sample questions', () => {
     for (const p of paths) expect(existsSync(join(process.cwd(), 'public', p)), p).toBe(true)
   })
 
-  it('builds an FAQPage with one entry per question', () => {
-    const faq = questionsFaqSchema('https://www.skdriving.co.za/k53-questions-and-answers')
-    expect(faq['@type']).toBe('FAQPage')
-    expect(faq.mainEntity).toHaveLength(SAMPLE_QUESTION_COUNT)
+  it('builds a Quiz with one part per question (not an FAQPage)', () => {
+    const quiz = questionsQuizSchema('https://www.skdriving.co.za/k53-questions-and-answers')
+    expect(quiz['@type']).toBe('Quiz')
+    expect(quiz.hasPart).toHaveLength(SAMPLE_QUESTION_COUNT)
   })
 })
 
@@ -101,8 +101,9 @@ describe("learner's licence guides", () => {
     expect(faq.mainEntity[0].acceptedAnswer.text).toBe('A.')
   })
 
-  it('appends page FAQs to the questions FAQPage', () => {
-    const faq = questionsFaqSchema('https://www.skdriving.co.za/k53-questions-and-answers', [{ question: 'Q?', answer: 'A.' }])
-    expect(faq.mainEntity).toHaveLength(SAMPLE_QUESTION_COUNT + 1)
+  it('keeps the questions FAQPage to real FAQs only (no quiz items)', () => {
+    const faq = faqPageSchema([{ question: 'Q?', answer: 'A.' }], absoluteUrl('/k53-questions-and-answers'))
+    expect(faq['@type']).toBe('FAQPage')
+    expect(faq.mainEntity).toHaveLength(1)
   })
 })

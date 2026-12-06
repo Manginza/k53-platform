@@ -79,7 +79,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-          <html lang="en">
+          <html lang="en-ZA">
                 <head>
                       {/* Google tag (gtag.js) — GA4 G-ZZVWLTP51S */}
                       <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZZVWLTP51S" />
