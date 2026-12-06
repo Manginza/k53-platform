@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { BLOG_POSTS } from '@/lib/blog'
 import { PROVINCES } from '@/lib/directory'
-import { QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
+import { FREE_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
 import { GUIDE_LIST } from '@/lib/guides'
 import { publicSelect } from '@/lib/supabase-public'
 import { absoluteUrl } from '@/lib/site'
@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const pages: { path: string; priority: number; changeFrequency: 'weekly' | 'monthly' | 'yearly' }[] = [
     { path: '/', priority: 1, changeFrequency: 'weekly' },
+    { path: FREE_TEST_URL, priority: 0.9, changeFrequency: 'monthly' },
     { path: QUESTIONS_PATH, priority: 0.9, changeFrequency: 'monthly' },
     { path: QUESTIONS_PDF_PATH, priority: 0.7, changeFrequency: 'monthly' },
     { path: '/k53-learners-study-guide', priority: 0.9, changeFrequency: 'monthly' },

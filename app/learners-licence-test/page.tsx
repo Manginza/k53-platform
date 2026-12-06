@@ -3,7 +3,7 @@ import GuidePage, {
   Callout, GuideLink, GuideSection, InternalLink, PracticeCta, SourceLink,
 } from '@/components/guides/GuidePage'
 import { GUIDES, guideMetadata, type Faq } from '@/lib/guides'
-import { FULL_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
+import { FREE_TEST_URL, FULL_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
 
 export const dynamic = 'force-static'
 
@@ -168,9 +168,10 @@ export default function TestGuidePage() {
           <li><strong>Practise by section.</strong> Use the{' '}
             <InternalLink href={QUESTIONS_PATH}>free K53 questions and answers</InternalLink> and read the reason for each
             answer. You can also <InternalLink href={QUESTIONS_PDF_PATH}>print them or save them as a PDF</InternalLink>.</li>
-          <li><strong>Practise under time pressure.</strong> Take a{' '}
-            <InternalLink href={FULL_TEST_URL}>free timed practice test</InternalLink> and check you clear the minimum in
-            all three sections, not just overall.</li>
+          <li><strong>Practise in the real format.</strong> Take the{' '}
+            <InternalLink href={FREE_TEST_URL}>free K53 practice test</InternalLink> — no sign-up, scored by section — or a{' '}
+            <InternalLink href={FULL_TEST_URL}>full timed test</InternalLink> after a quick registration, and check you
+            clear the minimum in all three sections, not just overall.</li>
           <li><strong>Fix your weakest section.</strong> Go back to the manual for the topics you keep getting wrong, then
             test again. Our <InternalLink href="/courses">Code 8 and Code 10 practice tests</InternalLink> are scored by
             section.</li>

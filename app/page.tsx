@@ -4,7 +4,7 @@ import BookSlideshow from '@/components/BookSlideshow'
 import BuyAccessButton from '@/components/BuyAccessButton'
 import { hasFullAccess } from '@/lib/access'
 import { createClient } from '@/lib/supabase-server'
-import { QUESTIONS_PATH } from '@/lib/k53-sample-questions'
+import { FREE_TEST_URL, QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { canonical, jsonLd, organizationSchema } from '@/lib/site'
 import { EACH_ONCE_REGISTER_URL, WHATSAPP_URL, WHATSAPP_LINK, WHATSAPP_DISPLAY, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, ACCESS_DURATION_DAYS } from '@/lib/contact'
 
@@ -87,7 +87,7 @@ const faqSchema = {
     {
       '@type': 'Question',
       name: "Can I practise for the K53 learner's licence test online?",
-      acceptedAnswer: { '@type': 'Answer', text: 'Yes. SK Driving offers free K53 practice tests online covering all three sections. Practising with timed tests regularly is the best way to prepare and pass first time.' },
+      acceptedAnswer: { '@type': 'Answer', text: 'Yes. SK Driving has a free K53 practice test online with no sign-up, scored by section across road signs, rules of the road and vehicle controls. Practising in the real format is the best way to prepare and pass first time.' },
     },
   ],
 }
@@ -187,19 +187,19 @@ export default async function Home() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[3.25rem] font-extrabold mb-5 tracking-tight leading-[1.15] max-w-3xl mx-auto text-balance">
-            Prepare to Pass Your K53 the First Time
+            Free K53 Learner&apos;s Licence Practice Tests
           </h1>
           <p className="text-base sm:text-lg lg:text-xl text-blue-100 mb-10 max-w-2xl mx-auto leading-relaxed">
-            Get ready for your South African learner&apos;s licence with exam-style practice tests
-            covering road signs, vehicle controls and rules of the road.
+            Practise for your South African learner&apos;s licence with free, exam-style tests
+            covering road signs, vehicle controls and rules of the road — and pass first time.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center items-center">
             <Link
-              href="/courses"
+              href={FREE_TEST_URL}
               className="bg-white text-brand-700 font-bold px-8 py-4 rounded-full text-base hover:bg-blue-50 transition-all duration-200 shadow-hero inline-flex items-center gap-2 hover:gap-3 active:scale-[0.97]"
             >
-              Start Practising
+              Take the free test — no sign-up
               <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
             </Link>
             <Link
@@ -483,7 +483,7 @@ export default async function Home() {
             },
             {
               q: "Can I practise for the K53 learner's licence test online?",
-              a: "Yes — SK Driving offers free K53 practice tests online covering all three sections. Practising with timed tests regularly is the best way to prepare and pass first time.",
+              a: "Yes — SK Driving has a free K53 practice test online with no sign-up, scored by section across road signs, rules of the road and vehicle controls. Practising in the real format is the best way to prepare and pass first time.",
             },
           ].map(({ q, a }) => (
             <details key={q} className="card-elevated px-6 py-5 group cursor-pointer">

@@ -125,34 +125,41 @@ export const SAMPLE_QUESTION_COUNT = SAMPLE_SECTIONS.reduce((n, s) => n + s.ques
 
 export const QUESTIONS_PATH = '/k53-questions-and-answers'
 export const QUESTIONS_PDF_PATH = '/k53-questions-and-answers-pdf'
-/** CTA at the end of every section. */
+/** The no-sign-up, playable free practice test (the SEO tool page). */
+export const FREE_TEST_URL = '/free-k53-learners-licence-practice-test'
+/** The timed full test behind a quick registration (the "try each test once" trial). */
 export const FULL_TEST_URL = '/register?trial=1'
 
 /**
- * FAQPage JSON-LD: each sample question with its correct answer and reason,
- * followed by any page-level FAQs (rendered verbatim on the page).
+ * Quiz JSON-LD for the free practice questions.
+ *
+ * The practice items belong in a Quiz, NOT in FAQPage: FAQPage is reserved for
+ * a page's genuine FAQs (use faqPageSchema in lib/guides.ts for those). Google
+ * flags FAQPage that is stuffed with quiz questions, which is why the old
+ * questionsFaqSchema was removed.
  */
-export function questionsFaqSchema(pageUrl: string, pageFaqs: { question: string; answer: string }[] = []) {
+export function questionsQuizSchema(pageUrl: string, name = 'Free K53 learner’s licence practice test') {
   return {
     '@context': 'https://schema.org',
-    '@type': 'FAQPage',
+    '@type': 'Quiz',
+    name,
     url: pageUrl,
-    mainEntity: [
-      ...SAMPLE_SECTIONS.flatMap(section =>
-        section.questions.map(q => ({
-          '@type': 'Question',
-          name: q.question,
-          acceptedAnswer: {
-            '@type': 'Answer',
-            text: `${q.answer}: ${q.options[q.answer]}. ${q.reason}`,
-          },
-        })),
-      ),
-      ...pageFaqs.map(f => ({
+    about: { '@type': 'Thing', name: "K53 learner's licence test (South Africa)" },
+    educationalAlignment: {
+      '@type': 'AlignmentObject',
+      alignmentType: 'educationalSubject',
+      targetName: "South African K53 learner's licence",
+    },
+    hasPart: SAMPLE_SECTIONS.flatMap(section =>
+      section.questions.map(q => ({
         '@type': 'Question',
-        name: f.question,
-        acceptedAnswer: { '@type': 'Answer', text: f.answer },
+        eduQuestionType: 'Multiple choice',
+        name: q.question,
+        acceptedAnswer: { '@type': 'Answer', text: `${q.answer}: ${q.options[q.answer]}. ${q.reason}` },
+        suggestedAnswer: (['A', 'B', 'C'] as const)
+          .filter(letter => letter !== q.answer)
+          .map(letter => ({ '@type': 'Answer', text: `${letter}: ${q.options[letter]}` })),
       })),
-    ],
+    ),
   }
 }

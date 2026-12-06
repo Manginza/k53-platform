@@ -11,6 +11,13 @@ import QuizClient from '@/components/QuizClient'
 import QuizPaywall from '@/components/QuizPaywall'
 import { getExplanationsForQuestions } from '@/lib/learn-mode'
 import type { Course, QuizQuestion } from '@/lib/types'
+import type { Metadata } from 'next'
+import { NOINDEX } from '@/lib/site'
+
+// An in-progress, per-visitor quiz is a tool, not an indexable landing page.
+// Keep it out of search so it never competes with the canonical free test at
+// /free-k53-learners-licence-practice-test.
+export const metadata: Metadata = { robots: NOINDEX }
 
 // Per-visitor paywall state (reads cookies) — must render dynamically.
 export const dynamic = 'force-dynamic'

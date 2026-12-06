@@ -2,11 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import SampleQuestionList from '@/components/questions/SampleQuestionList'
 import {
-  FULL_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH, SAMPLE_QUESTION_COUNT, SAMPLE_SECTIONS,
-  questionsFaqSchema,
+  FREE_TEST_URL, FULL_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH, SAMPLE_QUESTION_COUNT, SAMPLE_SECTIONS,
+  questionsQuizSchema,
 } from '@/lib/k53-sample-questions'
 import { absoluteUrl, breadcrumbSchema, canonical, jsonLd } from '@/lib/site'
-import { GUIDES } from '@/lib/guides'
+import { GUIDES, faqPageSchema } from '@/lib/guides'
 
 // Built from repo data only: fully static, no database call.
 export const dynamic = 'force-static'
@@ -28,7 +28,7 @@ const PAGE_FAQS = [
   {
     question: "Can I do a learner's licence practice test online?",
     answer:
-      "Yes. The questions on this page are free with no login, and you can take a free timed practice test after a quick sign-up. The official learner's licence test itself is written in person at a Driving Licence Testing Centre (DLTC), not online.",
+      "Yes. The questions on this page are free with no login, and you can take a free, no-sign-up K53 practice test that scores you by section. The official learner's licence test itself is written in person at a Driving Licence Testing Centre (DLTC), not online.",
   },
   {
     question: "How many questions are in the real learner's licence test?",
@@ -56,7 +56,8 @@ export default function K53QuestionsPage() {
 
   return (
     <main>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(questionsFaqSchema(absoluteUrl(QUESTIONS_PATH), PAGE_FAQS)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqPageSchema(PAGE_FAQS, absoluteUrl(QUESTIONS_PATH))) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(questionsQuizSchema(absoluteUrl(QUESTIONS_PATH))) }} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema([
@@ -78,8 +79,8 @@ export default function K53QuestionsPage() {
             <Link href={QUESTIONS_PDF_PATH} data-track="pdf_download" data-track-location="qa_hero" className="bg-white text-brand-700 font-bold px-6 py-3 rounded-full text-sm hover:bg-blue-50">
               Printable version / Save as PDF
             </Link>
-            <Link href={FULL_TEST_URL} data-track="cta_click" data-track-location="qa_hero" className="bg-green-500 hover:bg-green-400 text-white font-bold px-6 py-3 rounded-full text-sm">
-              Take the full timed test
+            <Link href={FREE_TEST_URL} data-track="cta_click" data-track-location="qa_hero" className="bg-green-500 hover:bg-green-400 text-white font-bold px-6 py-3 rounded-full text-sm">
+              Take the free practice test
             </Link>
           </div>
         </div>
