@@ -59,7 +59,7 @@ export default async function CoursesPage() {
           <span className="inline-block text-xs font-bold text-accent-400 uppercase tracking-widest mb-3">K53 Practice Tests</span>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight">Online K53 Learners Course</h1>
           <p className="text-blue-200 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
-            Choose your licence code and start practising. You need 75%+ in each section to pass the official test.
+            Choose your licence code and start practising. The official test is 22/28 rules, 23/28 signs and 6/8 controls. Each section is marked on its own.
           </p>
         </div>
       </section>

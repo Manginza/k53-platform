@@ -11,7 +11,8 @@ import LearnButton from '@/components/learn/LearnButton'
 import LearnPanel from '@/components/learn/LearnPanel'
 import { useQuestionAttempt } from '@/components/learn/useQuestionAttempt'
 import type { QuestionExplanation } from '@/lib/learn-mode-logic'
-import { isMotorcycleQuestion, MOTORCYCLE_CONTROLS } from '@/lib/quiz-format'
+import OfficialResults from '@/components/OfficialResults'
+import { isMotorcycleQuestion, isFreeControlId, MOTORCYCLE_CONTROLS, PAID_DRAW, SECTION_LABEL, SPLIT_PASS_MARK, resolvePaidSection } from '@/lib/quiz-format'
 import { track } from '@/lib/analytics'
 
 type Option    = 'A' | 'B' | 'C'
@@ -138,6 +139,8 @@ interface Props {
   initialSeconds?: number
   /** Use separate K53 section pass marks instead of one combined percentage. */
   splitScoring?: boolean
+  /** Seed for this exam paper. The server rebuilds the same paper when saving. */
+  paperSeed?: number
   /**
    * Set when this is the learner's free Each Once attempt: seconds left of
    * its 2 minutes. The attempt is claimed on mount via /api/trial/start.
@@ -159,193 +162,6 @@ function fmtTime(secs: number): string {
 }
 
 const FINAL_TEST_TITLE = 'Final Test Code 8, 10 and Motorcycle'
-
-// ── Split-score results (Test 2 — K53 format) ────────────────────────────────
-function SplitResultsScreen({
-  questions,
-  answers,
-  courseId,
-  courseTitle,
-  submissionKey,
-}: {
-  questions:   QuizQuestion[]
-  answers:     AnswerMap
-  courseId:    number
-  courseTitle: string
-  submissionKey: string
-}) {
-  const [showReview, setShowReview] = useState(false)
-
-  const rulesQs  = questions.filter(q => !q.image_url)
-  const signsQs  = questions.filter(q =>  q.image_url)
-
-  const rulesScore = rulesQs.filter(q => answers[q.id] === q.correct_answer).length
-  const signsScore = signsQs.filter(q => answers[q.id] === q.correct_answer).length
-  const total      = questions.length
-  const totalScore = rulesScore + signsScore
-
-  const RULES_PASS = 22
-  const SIGNS_PASS = 22
-
-  const rulesPassed = rulesScore >= RULES_PASS
-  const signsPassed = signsScore >= SIGNS_PASS
-  const passed      = rulesPassed && signsPassed
-
-  const pct = Math.round((totalScore / total) * 100)
-
-  const optLabel = (q: QuizQuestion, key: Option) =>
-    ({ A: q.option_a, B: q.option_b, C: q.option_c }[key])
-
-  return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4">
-      <div className="max-w-2xl mx-auto">
-
-        {/* Banner */}
-        <div className={`rounded-2xl p-8 text-center mb-6 shadow-lg ${passed ? 'bg-green-600' : 'bg-red-500'} text-white`}>
-          <div className="text-sm font-semibold text-white/70 uppercase tracking-widest mb-3">{courseTitle}</div>
-          <div className="text-6xl font-extrabold mb-1">{pct}%</div>
-          <div className="text-2xl font-bold mb-2">
-            {passed ? '🎉 You Passed!' : '😔 Keep Practising'}
-          </div>
-          <div className="text-white/80">{totalScore} out of {total} correct</div>
-          {!passed && (
-            <div className="mt-3 text-sm text-white/70 bg-white/10 rounded-full px-4 py-1 inline-block">
-              Both sections must be passed
-            </div>
-          )}
-        </div>
-
-        {/* Section breakdown */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className={`rounded-2xl p-5 border-2 text-center ${rulesPassed ? 'border-green-400 bg-green-50' : 'border-red-300 bg-red-50'}`}>
-            <div className={`text-3xl font-extrabold ${rulesPassed ? 'text-green-700' : 'text-red-600'}`}>
-              {rulesScore}/{rulesQs.length}
-            </div>
-            <div className="text-sm font-semibold text-gray-700 mt-1">Rules of the Road</div>
-            <div className="text-xs text-gray-400 mt-0.5">Pass mark: {RULES_PASS}/{rulesQs.length}</div>
-            <div className={`mt-2 text-xs font-bold px-3 py-0.5 rounded-full inline-block ${
-              rulesPassed ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-700'
-            }`}>
-              {rulesPassed ? 'PASS' : 'FAIL'}
-            </div>
-          </div>
-          <div className={`rounded-2xl p-5 border-2 text-center ${signsPassed ? 'border-green-400 bg-green-50' : 'border-red-300 bg-red-50'}`}>
-            <div className={`text-3xl font-extrabold ${signsPassed ? 'text-green-700' : 'text-red-600'}`}>
-              {signsScore}/{signsQs.length}
-            </div>
-            <div className="text-sm font-semibold text-gray-700 mt-1">Road Signs &amp; Controls</div>
-            <div className="text-xs text-gray-400 mt-0.5">Pass mark: {SIGNS_PASS}/{signsQs.length}</div>
-            <div className={`mt-2 text-xs font-bold px-3 py-0.5 rounded-full inline-block ${
-              signsPassed ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-700'
-            }`}>
-              {signsPassed ? 'PASS' : 'FAIL'}
-            </div>
-          </div>
-        </div>
-
-        {/* What to focus on */}
-        {!passed && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 mb-6 text-sm text-amber-800">
-            <span className="font-semibold">Focus area: </span>
-            {!rulesPassed && !signsPassed
-              ? 'Both sections need more practice.'
-              : !rulesPassed
-              ? `Rules of the Road — need ${RULES_PASS - rulesScore} more correct.`
-              : `Road Signs & Controls — need ${SIGNS_PASS - signsScore} more correct.`}
-          </div>
-        )}
-
-        <div className="mb-6">
-          <ResultAdvisory
-            courseId={courseId}
-            testNumber={2}
-            submissionKey={submissionKey}
-            answers={answers}
-            questionIds={questions.map(question => question.id)}
-          />
-        </div>
-
-        {/* Actions */}
-        <div className="flex gap-3 mb-6">
-          <Link
-            href={`/quiz/${courseId}?test=2`}
-            className="flex-1 text-center bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-colors"
-          >
-            Try Again
-          </Link>
-          <Link
-            href={`/courses/${courseId}`}
-            className="flex-1 text-center bg-white text-gray-700 font-semibold py-3 rounded-xl border border-gray-200 hover:bg-gray-50 transition-colors"
-          >
-            Back to Course
-          </Link>
-        </div>
-
-        {/* Review toggle */}
-        <button
-          onClick={() => setShowReview(r => !r)}
-          className="w-full text-center text-blue-600 font-semibold py-3 mb-4 hover:underline"
-        >
-          {showReview ? '▲ Hide Answer Review' : '▼ Review All Answers'}
-        </button>
-
-        {showReview && (
-          <div className="space-y-3">
-            {questions.map((q, i) => {
-              const sel     = answers[q.id]
-              const correct = sel === q.correct_answer
-              return (
-                <div
-                  key={q.id}
-                  className={`bg-white rounded-xl border p-4 ${correct ? 'border-green-200' : 'border-red-200'}`}
-                >
-                  <div className="flex items-start gap-3 mb-3">
-                    <span className={`shrink-0 text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center ${
-                      correct ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
-                    }`}>
-                      {i + 1}
-                    </span>
-                    <div className="flex-1">
-                      <ReviewQuestionText q={q} />
-                    </div>
-                  </div>
-                  {q.image_url && (
-                    <div className="ml-9 mb-3">
-                      <img
-                        src={q.image_url}
-                        alt=""
-                        className="h-16 object-contain rounded border border-gray-100"
-                        onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
-                      />
-                    </div>
-                  )}
-                  <div className="ml-9 text-xs space-y-1">
-                    {!correct && (
-                      <div className="text-red-600">
-                        Your answer: <span className="font-bold">{sel ?? '—'}</span>
-                        {sel ? ` — ${optLabel(q, sel)}` : ' (not answered)'}
-                      </div>
-                    )}
-                    <div className="font-semibold text-green-700">
-                      {correct ? '✓ ' : 'Correct: '}
-                      <span className="font-bold">{q.correct_answer}</span>
-                      {' — '}{optLabel(q, q.correct_answer)}
-                    </div>
-                    {explainerText(q) && (
-                      <p className="text-gray-500 leading-relaxed pt-1 border-t border-gray-100">
-                        {explainerText(q)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
 
 // ── Standard results screen (Test 1 / flat 75%) ──────────────────────────────
 function StandardResultsScreen({
@@ -502,7 +318,7 @@ function explainerText(q: { id: number; explanation?: string | null }): string |
   return EXPLAINERS_ENABLED ? (EXPLANATIONS[q.id] ?? q.explanation ?? undefined) : undefined
 }
 
-export default function QuizClient({ questions, courseTitle, courseId, testNumber, isPremium, initialSeconds, splitScoring = false, trialSeconds, trialCta = false, explanations = {}, isLoggedIn = false }: Props) {
+export default function QuizClient({ questions, courseTitle, courseId, testNumber, isPremium, initialSeconds, splitScoring = false, paperSeed, trialSeconds, trialCta = false, explanations = {}, isLoggedIn = false }: Props) {
   const isTrial = !isPremium && trialSeconds != null
   const { record: recordAttempt } = useQuestionAttempt()
   const [learnOpen, setLearnOpen] = useState(false)
@@ -585,13 +401,16 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
 
   const isSplitTest = splitScoring
 
-  // For split test: show rules questions first, then signs
-  const baseOrdered = isSplitTest
-    ? [
-        ...questions.filter(q => !q.image_url),
-        ...questions.filter(q =>  q.image_url),
+  // A built exam paper is already rules, then signs, then controls.
+  // A legacy split test still puts questions with no picture first.
+  const preparedPaper = isSplitTest && questions.every(item =>
+    item.section === 'rules' || item.section === 'signs' || item.section === 'controls')
+  const baseOrdered = preparedPaper || !isSplitTest
+    ? questions
+    : [
+        ...questions.filter(item => !item.image_url),
+        ...questions.filter(item => item.image_url),
       ]
-    : questions
   const isFinalTest = courseTitle === FINAL_TEST_TITLE
   const motorcycleCount = isFinalTest ? baseOrdered.filter(isMotorcycleQuestion).length : 0
   const ordered = skipMotorcycle
@@ -608,14 +427,15 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
   // (per the attempt rules) or when the learner taps the Learn button.
   useEffect(() => { setLearnOpen(false) }, [q.id])
 
-  // Section label for split test
-  const rulesCount = isSplitTest ? ordered.filter(q => !q.image_url).length : 0
-  const isRules    = isSplitTest && current < rulesCount
-  const sectionLabel = isSplitTest
-    ? isRules
-      ? `Rules of the Road · ${current + 1}/${rulesCount}`
-      : `Road Signs & Controls · ${current - rulesCount + 1}/${ordered.length - rulesCount}`
+  const currentSection = isSplitTest ? resolvePaidSection(q) : null
+  const sectionIndexes = currentSection
+    ? ordered.map((item, index) => resolvePaidSection(item) === currentSection ? index : -1).filter(index => index >= 0)
+    : []
+  const sectionLabel = currentSection
+    ? `${SECTION_LABEL[currentSection]} · ${sectionIndexes.indexOf(current) + 1}/${sectionIndexes.length}`
     : null
+  const sectionOpens = currentSection != null
+    && (current === 0 || resolvePaidSection(ordered[current - 1]) !== currentSection)
 
   const options: { key: Option; label: string }[] = [
     { key: 'A', label: q.option_a },
@@ -632,7 +452,7 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
     // get per-question first-time tracking from the server; anonymous users
     // have no durable record, so the panel shows after every answer.
     if (explanation) {
-      if (isLoggedIn) {
+      if (isLoggedIn && !isFreeControlId(q.id)) {
         recordAttempt(q.id, correct).then(d => { if (d.autoShow) setLearnOpen(true) })
       } else {
         setLearnOpen(true)
@@ -665,12 +485,14 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
 
   if (finished) {
     return isSplitTest ? (
-      <SplitResultsScreen
+      <OfficialResults
         questions={ordered}
         answers={answers}
         courseId={courseId}
         courseTitle={courseTitle}
+        testNumber={testNumber}
         submissionKey={submissionKey}
+        paperSeed={paperSeed}
       />
     ) : (
       <StandardResultsScreen
@@ -815,11 +637,10 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
         </div>
       )}
 
-      {/* Section divider shown at the transition point */}
-      {isSplitTest && current === rulesCount && (
+      {sectionOpens && currentSection && (
         <div className="max-w-2xl mx-auto px-4 pt-5">
           <div className="bg-blue-50 border border-blue-200 rounded-xl px-5 py-3 text-sm text-blue-800 font-medium text-center">
-            Section 2 — Road Signs &amp; Controls
+            {SECTION_LABEL[currentSection]} · pass mark {SPLIT_PASS_MARK[currentSection]}/{PAID_DRAW[currentSection]}
           </div>
         </div>
       )}

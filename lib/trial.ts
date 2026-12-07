@@ -16,9 +16,9 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const TRIAL_COURSE_CODES = ['code8', 'code10']
 
 /**
- * The tests a free attempt covers — the same Tests 1–3 the course page lists.
- * (Code 10 also has a short Test 4 in the database that the course page does
- * not offer, so it is not part of the combined score.)
+ * The tests a free attempt covers. Tests 1–3 stay on the Each Once combined
+ * score. Code 10 Test 4 is listed on the course page as another exam paper,
+ * but it is not part of that combined score.
  */
 export const TRIAL_TEST_NUMBERS = [1, 2, 3]
 

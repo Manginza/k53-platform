@@ -6,9 +6,9 @@
  *   2. Picks a test. Each question arrives as one message (with the road-sign
  *      image when there is one) and buttons for the options that exist.
  *   3. After each answer: right or wrong, the correct answer, and why.
- *   4. At the end, or when time is up, their score. Test 2 also shows the
- *      rules and signs sections. The final test asks whether to include
- *      the motorcycle questions.
+ *   4. At the end, or when time is up, their score. Code 8 and Code 10 show
+ *      rules, signs and controls against 22, 23 and 6. The final test asks
+ *      whether to include the motorcycle questions.
  *
  * Who gets what:
  *   - Full access (a linked account with an active grant, or a free promo
@@ -32,9 +32,13 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { userHasFullAccess } from '@/lib/access'
 import { getExplanationsForQuestions } from '@/lib/learn-mode'
 import { ACCESS_PRICE, ACCESS_DURATION_DAYS } from '@/lib/contact'
+import { mulberry32 } from '@/lib/k53/randomise'
+import { buildPaidPaper, freeControlById, isFreeControlId, shuffleAnswerOptions } from '@/lib/paid-paper'
+import { loadQuizQuestions, loadQuizQuestionsByIds } from '@/lib/quiz-questions'
 import {
-  categoryFor, isMotorcycleQuestion, isSplitTest, MOTORCYCLE_CONTROLS,
-  orderForTest, passedSplit, sectionScores,
+  categoriesFromSections, categoryFor, isFullOfficialPaper, isMotorcycleQuestion, isOfficialPaper,
+  MOTORCYCLE_CONTROLS, orderForTest, percentagePoints, sectionScores, SPLIT_PASS_MARK,
+  type PaidSection,
 } from '@/lib/quiz-format'
 import { resolvePublicImageUrl, sendButtons, sendImage, sendLinkButton, sendList, sendText, clip } from '@/lib/whatsapp/api'
 import {
@@ -87,6 +91,7 @@ interface Question {
   correct_answer: Letter
   image_url: string | null
   image_ref?: string | null
+  section?: PaidSection | null
 }
 
 interface CourseRow { id: number; title: string }
@@ -254,24 +259,66 @@ async function finish(db: Db, s: Session, reason: 'completed' | 'time' | 'stoppe
   return data ? normaliseSession(data as Session) : null
 }
 
+function asQuestion(row: {
+  id: number
+  question: string
+  option_a: string
+  option_b: string
+  option_c: string | null
+  correct_answer: Letter
+  image_url: string | null
+  image_ref?: string | null
+  section?: string | null
+}): Question {
+  const section = row.section === 'rules' || row.section === 'signs' || row.section === 'controls' ? row.section : null
+  return { ...row, section }
+}
+
+function freeQuestion(id: number): Question | null {
+  const row = freeControlById(id)
+  if (!row) return null
+  return asQuestion({ ...row, section: 'controls' })
+}
+
+/** Same option order every time this session shows the question. */
+function presentQuestion(sessionId: string, question: Question): Question {
+  let hash = 2166136261
+  const text = `${sessionId}:${question.id}`
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return shuffleAnswerOptions(question, mulberry32(hash >>> 0))
+}
+
 async function loadQuestion(db: Db, id: number): Promise<Question | null> {
-  const { data, error } = await db
-    .from('quiz_questions')
-    .select('id, question, option_a, option_b, option_c, correct_answer, image_url, image_ref')
-    .eq('id', id)
-    .maybeSingle()
-  if (error) throw new Error(`load question: ${error.message}`)
-  return (data as Question | null) ?? null
+  const free = freeQuestion(id)
+  if (free) return free
+  const loaded = await loadQuizQuestionsByIds(db, [id])
+  if (loaded.error) throw new Error(`load question: ${loaded.error}`)
+  const row = loaded.questions[0]
+  return row ? asQuestion(row) : null
 }
 
 async function loadQuestions(db: Db, ids: number[]): Promise<Question[]> {
   if (ids.length === 0) return []
-  const { data, error } = await db
-    .from('quiz_questions')
-    .select('id, question, option_a, option_b, option_c, correct_answer, image_url, image_ref')
-    .in('id', ids)
-  if (error) throw new Error(`load questions: ${error.message}`)
-  return (data ?? []) as Question[]
+  const bankIds = ids.filter(id => !isFreeControlId(id))
+  const loaded = bankIds.length > 0
+    ? await loadQuizQuestionsByIds(db, bankIds)
+    : { questions: [], error: null }
+  if (loaded.error) throw new Error(`load questions: ${loaded.error}`)
+  const byId = new Map<number, Question>()
+  for (const row of loaded.questions) byId.set(row.id, asQuestion(row))
+  for (const id of ids) {
+    if (!byId.has(id)) {
+      const free = freeQuestion(id)
+      if (free) byId.set(id, free)
+    }
+  }
+  return ids.flatMap(id => {
+    const question = byId.get(id)
+    return question ? [question] : []
+  })
 }
 
 async function courseIdsByCode(db: Db): Promise<Map<string, CourseRow>> {
@@ -304,7 +351,11 @@ async function sendMenu(db: Db, user: WaUser): Promise<void> {
     return c.tests.map(t => ({
       id: `test:${course.id}:${t}`,
       title: testLabel(c.code, t),
-      description: c.code === 'final-k53' ? 'Mixed questions: Code 8, 10 and motorcycle' : course.title,
+      description: c.code === 'final-k53'
+        ? 'Mixed questions: Code 8, 10 and motorcycle'
+        : isOfficialPaper(c.code)
+          ? `64 questions · pass ${SPLIT_PASS_MARK.rules}, ${SPLIT_PASS_MARK.signs} and ${SPLIT_PASS_MARK.controls}`
+          : course.title,
     }))
   })
 
@@ -389,19 +440,41 @@ async function startTest(
     return
   }
 
-  const { data: qs, error: questionsError } = await db
-    .from('quiz_questions')
-    .select('id, question, image_url')
-    .eq('course_id', courseId)
-    .eq('test_number', testNumber)
-    .order('id')
-  if (questionsError) throw new Error(`list questions: ${questionsError.message}`)
-  const ordered = orderForTest(
-    (qs ?? []) as { id: number; question: string; image_url: string | null }[],
-    isSplitTest(code, testNumber),
-    motorcycle === 'skip',
-  )
-  const ids = ordered.map(question => question.id as number)
+  let ids: number[]
+  if (isOfficialPaper(code)) {
+    const loaded = await loadQuizQuestions(db, courseId)
+    if (loaded.error) throw new Error(`list questions: ${loaded.error}`)
+    if (!loaded.questions.some(question => question.test_number === testNumber)) {
+      await mustSend(await sendText(user.wa_id, 'That test is not available right now. Please pick another.'), 'missing test')
+      return sendMenu(db, user)
+    }
+    try {
+      const built = buildPaidPaper(
+        loaded.questions,
+        code,
+        mulberry32(randomInt(0x7fffffff)),
+      )
+      ids = built.questions.map(question => question.id)
+    } catch (error) {
+      console.error('[whatsapp] exam paper failed', error instanceof Error ? error.message : error)
+      await mustSend(await sendText(user.wa_id, 'That exam paper could not be built right now. Please try again in a few minutes.'), 'paper')
+      return sendMenu(db, user)
+    }
+  } else {
+    const { data: qs, error: questionsError } = await db
+      .from('quiz_questions')
+      .select('id, question, image_url')
+      .eq('course_id', courseId)
+      .eq('test_number', testNumber)
+      .order('id')
+    if (questionsError) throw new Error(`list questions: ${questionsError.message}`)
+    const ordered = orderForTest(
+      (qs ?? []) as { id: number; question: string; image_url: string | null }[],
+      false,
+      motorcycle === 'skip',
+    )
+    ids = ordered.map(question => question.id as number)
+  }
   if (ids.length === 0) {
     await mustSend(await sendText(user.wa_id, 'That test is not available right now. Please pick another.'), 'missing test')
     return sendMenu(db, user)
@@ -431,9 +504,12 @@ async function startTest(
   if (error || !created) throw new Error(`could not start session: ${error?.message ?? 'no row'}`)
 
   log('test-start', user.wa_id, { course: code, test: testNumber, questions: ids.length, full, motorcycle: motorcycle ?? 'n/a' })
+  const examNote = isOfficialPaper(code)
+    ? `📝 *${label}*\n${ids.length} questions: 28 rules, 28 signs and markings, 8 vehicle controls.\nPass marks: ${SPLIT_PASS_MARK.rules}, ${SPLIT_PASS_MARK.signs} and ${SPLIT_PASS_MARK.controls}. You must pass every section.`
+    : `📝 *${label}*: ${ids.length} questions.`
   await mustSend(await sendText(user.wa_id, full
-    ? `📝 *${label}*: ${ids.length} questions, no time limit.\nTap A, B or C. Type STOP to end and see your score.`
-    : `📝 *${label}*: ${ids.length} questions.\n⏱ Your free *10 minutes* start now. Answer as many as you can.\nTap A, B or C. Type STOP to end and see your score.`), 'test intro')
+    ? `${examNote}\nNo time limit. Tap A, B or C. Type STOP to end and see your score.`
+    : `${examNote}\n⏱ Your free *10 minutes* start now. Answer as many as you can.\nTap A, B or C. Type STOP to end and see your score.`), 'test intro')
   return sendQuestion(db, user, normaliseSession(created as Session))
 }
 
@@ -470,11 +546,13 @@ async function sendQuestion(db: Db, user: WaUser, s: Session, lead?: string): Pr
     }
 
     await maybeRefresher(db, user, session, q)
-    const imageUrl = resolvePublicImageUrl(q.image_url, SITE)
-    let body = questionBody(q, session.position, session.question_ids.length, secondsLeft(session))
-    if (q.image_url && !imageUrl) body += '\n\n(The picture for this question could not be shown.)'
+    const courses = await courseIdsByCode(db)
+    const shown = isOfficialPaper(codeFor(courses, session.course_id)) ? presentQuestion(session.id, q) : q
+    const imageUrl = resolvePublicImageUrl(shown.image_url, SITE)
+    let body = questionBody(shown, session.position, session.question_ids.length, secondsLeft(session))
+    if (shown.image_url && !imageUrl) body += '\n\n(The picture for this question could not be shown.)'
     if (lead) body = `${lead}\n\n${body}`
-    const buttons = optionLetters(q).map(letter => ({
+    const buttons = optionLetters(shown).map(letter => ({
       id: `ans:${session.id}:${session.position}:${letter}`,
       title: letter,
     }))
@@ -538,8 +616,10 @@ async function answer(db: Db, user: WaUser, s: Session, letter: Letter, position
   if (position !== s.position) return sendQuestion(db, user, s)
   if (secondsLeft(s) === 0) return endAndReport(db, user, s, 'time')
 
-  const q = await loadQuestion(db, s.question_ids[s.position])
-  if (!q) return sendQuestion(db, user, s)
+  const loaded = await loadQuestion(db, s.question_ids[s.position])
+  if (!loaded) return sendQuestion(db, user, s)
+  const coursesForAnswer = await courseIdsByCode(db)
+  const q = isOfficialPaper(codeFor(coursesForAnswer, s.course_id)) ? presentQuestion(s.id, loaded) : loaded
   const letters = optionLetters(q)
   if (!letters.includes(letter)) {
     await mustSend(await sendText(user.wa_id, `This question has options ${letters.join(', ')}.`), 'option note')
@@ -593,6 +673,22 @@ async function stop(db: Db, user: WaUser): Promise<void> {
   return endAndReport(db, user, open, 'stopped')
 }
 
+/** Image buckets used by a Test 2 that was already open before exam papers. */
+function imageSplit(questions: Question[], answers: Answer[]) {
+  const correctIds = new Set(answers.filter(answer => answer.ok).map(answer => answer.q))
+  const rules = questions.filter(question => !question.image_url)
+  const signs = questions.filter(question => Boolean(question.image_url))
+  return {
+    rules: { correct: rules.filter(question => correctIds.has(question.id)).length, total: rules.length },
+    signs: { correct: signs.filter(question => correctIds.has(question.id)).length, total: signs.length },
+  }
+}
+
+function paperSections(questions: Question[], answers: Answer[], expected: number) {
+  if (questions.length !== expected || !isFullOfficialPaper(questions)) return null
+  return sectionScores(questions, answers)
+}
+
 async function endAndReport(db: Db, user: WaUser, s: Session, reason: 'completed' | 'time' | 'stopped'): Promise<void> {
   const closed = await finish(db, s, reason)
   if (!closed) return
@@ -606,8 +702,11 @@ async function endAndReport(db: Db, user: WaUser, s: Session, reason: 'completed
   } catch (error) {
     console.error('[whatsapp] score details failed', error instanceof Error ? error.message : error)
   }
-  const split = isSplitTest(code, s.test_number) && questions.length > 0
-    ? sectionScores(questions, closed.answers ?? [])
+  const sections = isOfficialPaper(code)
+    ? paperSections(questions, closed.answers ?? [], s.question_ids.length)
+    : null
+  const legacySplit = !sections && isOfficialPaper(code) && s.test_number === 2 && questions.length > 0
+    ? imageSplit(questions, closed.answers ?? [])
     : null
   const text = resultText({
     reason,
@@ -615,7 +714,8 @@ async function endAndReport(db: Db, user: WaUser, s: Session, reason: 'completed
     correct: closed.correct,
     total: s.question_ids.length,
     answered: closed.position,
-    split,
+    sections,
+    legacySplit,
   })
   await mustSend(await sendText(user.wa_id, text), 'score')
   log('finish', user.wa_id, { session: s.id, reason, correct: closed.correct, total: s.question_ids.length })
@@ -644,32 +744,41 @@ async function saveLinkedResult(
   questions: Question[],
 ): Promise<void> {
   if (!user.user_id || reason === 'stopped') return
-  if (isSplitTest(courseCode, session.test_number) && questions.length === 0) {
+  if (isOfficialPaper(courseCode) && questions.length === 0) {
     console.error('[whatsapp] progress not saved, question details missing', { session: session.id })
     return
   }
   try {
     const total = session.question_ids.length
     const correct = session.correct
-    const percentage = total ? Math.round((correct / total) * 10000) / 100 : 0
-    const byId = new Map(questions.map(question => [question.id, question]))
-    const categories: Record<string, { correct: number; total: number; percentage: number }> = {}
-    for (const id of session.question_ids) {
-      const question = byId.get(id)
-      if (!question) continue
-      const category = categoryFor(question)
-      const current = categories[category] ?? { correct: 0, total: 0, percentage: 0 }
-      current.total += 1
-      if (session.answers.some(answer => answer.q === id && answer.ok)) current.correct += 1
-      current.percentage = current.total ? Math.round((current.correct / current.total) * 100) : 0
-      categories[category] = current
-    }
-    const split = isSplitTest(courseCode, session.test_number)
-      ? sectionScores(questions, session.answers)
+    const percentage = percentagePoints(correct, total)
+    const sections = isOfficialPaper(courseCode)
+      ? paperSections(questions, session.answers, total)
       : null
-    const resultPassed = split
-      ? passedSplit(split.rules.correct, split.signs.correct)
-      : (total ? Math.round((correct / total) * 100) : 0) >= 75
+    const legacy = !sections && isOfficialPaper(courseCode) && session.test_number === 2
+      ? imageSplit(questions, session.answers)
+      : null
+    const categories: Record<string, { correct: number; total: number; percentage: number }> = sections
+      ? categoriesFromSections(sections)
+      : {}
+    if (!sections) {
+      const byId = new Map(questions.map(question => [question.id, question]))
+      for (const id of session.question_ids) {
+        const question = byId.get(id)
+        if (!question) continue
+        const category = categoryFor(question)
+        const current = categories[category] ?? { correct: 0, total: 0, percentage: 0 }
+        current.total += 1
+        if (session.answers.some(answer => answer.q === id && answer.ok)) current.correct += 1
+        current.percentage = current.total ? Math.round((current.correct / current.total) * 100) : 0
+        categories[category] = current
+      }
+    }
+    const resultPassed = sections
+      ? sections.passed
+      : legacy
+        ? legacy.rules.correct >= 22 && legacy.signs.correct >= 22
+        : (total ? Math.round((correct / total) * 100) : 0) >= 75
 
     const inserted = await db.from('quiz_attempts').insert({
       user_id: user.user_id,
@@ -694,7 +803,7 @@ async function saveLinkedResult(
     const attemptId = inserted.data?.id
     if (!attemptId) return
 
-    const rows = session.answers.map(answer => ({
+    const rows = session.answers.filter(answer => !isFreeControlId(answer.q)).map(answer => ({
       attempt_id: attemptId,
       question_id: answer.q,
       selected_answer: answer.a,

@@ -4,7 +4,12 @@
  * No database and no network, so the wording and the routing rules can be
  * tested on their own. The bot in lib/whatsapp/bot.ts is the only caller.
  */
-import { SPLIT_PASS_MARK, STANDARD_PASS_PERCENT, type SectionScore } from '@/lib/quiz-format'
+import {
+  SECTION_LABEL,
+  STANDARD_PASS_PERCENT,
+  failedSectionLabels,
+  type OfficialSections,
+} from '@/lib/quiz-format'
 import { LIMITS } from '@/lib/whatsapp/api'
 
 export type Letter = 'A' | 'B' | 'C'
@@ -122,7 +127,13 @@ export function resultText(input: {
   correct: number
   total: number
   answered: number
-  split: { rules: SectionScore; signs: SectionScore } | null
+  /** Full 28/28/8 paper. Pass marks are 22, 23 and 6. */
+  sections: OfficialSections | null
+  /**
+   * An exam that was already on screen before papers were 28/28/8.
+   * Test 2 used 22 in each of two image-based sections.
+   */
+  legacySplit?: { rules: { correct: number; total: number }; signs: { correct: number; total: number } } | null
 }): string {
   const title = input.reason === 'completed'
     ? '🏁 *Test complete!*'
@@ -137,15 +148,29 @@ export function resultText(input: {
   if (input.answered < input.total) {
     lines.push(`You answered ${input.answered} of ${input.total}. Questions you did not reach count as incorrect.`)
   }
-  if (input.split) {
+  if (input.sections) {
+    for (const key of ['rules', 'signs', 'controls'] as const) {
+      const row = input.sections[key]
+      lines.push(
+        `${SECTION_LABEL[key]}: *${row.correct}* of ${row.total} (need ${row.passMark}) — ${row.passed ? 'passed' : 'short'}`,
+      )
+    }
+    if (input.reason !== 'stopped') {
+      lines.push(input.sections.passed
+        ? 'You passed. Every section reached its mark.'
+        : `You need to pass every section. Still short: ${failedSectionLabels(input.sections).join(', ')}.`)
+    }
+    return lines.join('\n')
+  }
+  if (input.legacySplit) {
     lines.push(
-      `Rules of the Road: *${input.split.rules.correct}* of ${input.split.rules.total}`,
-      `Road Signs & Controls: *${input.split.signs.correct}* of ${input.split.signs.total}`,
+      `Rules of the Road: *${input.legacySplit.rules.correct}* of ${input.legacySplit.rules.total}`,
+      `Road Signs & Controls: *${input.legacySplit.signs.correct}* of ${input.legacySplit.signs.total}`,
     )
     if (input.reason !== 'stopped') {
-      const passed = input.split.rules.correct >= SPLIT_PASS_MARK && input.split.signs.correct >= SPLIT_PASS_MARK
+      const passed = input.legacySplit.rules.correct >= 22 && input.legacySplit.signs.correct >= 22
       lines.push(
-        `Pass mark: ${SPLIT_PASS_MARK} in each section — ${passed ? 'you passed.' : 'both sections must be passed.'}`,
+        `Pass mark: 22 in each section — ${passed ? 'you passed.' : 'both sections must be passed.'}`,
       )
     }
     return lines.join('\n')
