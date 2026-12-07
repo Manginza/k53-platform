@@ -31,10 +31,28 @@ describe('directory provinces', () => {
 })
 
 describe('free K53 sample questions', () => {
-  it('has 30–60 questions across the three test sections', () => {
+  it('has 30–60 questions across the three test sections, in a stable order', () => {
     expect(SAMPLE_SECTIONS.map(s => s.id)).toEqual(['vehicle-controls', 'road-signs', 'rules-of-the-road'])
     expect(SAMPLE_QUESTION_COUNT).toBeGreaterThanOrEqual(30)
     expect(SAMPLE_QUESTION_COUNT).toBeLessThanOrEqual(60)
+    expect(SAMPLE_SECTIONS.flatMap(s => s.questions.map(q => q.sourceId))).toEqual([
+      28, 29, 30, 32, 33, 34, 35, 36, 99, 122, 82, 81,
+      95, 98, 101, 103, 105, 108, 111, 113, 114, 115, 117, 119, 120, 121, 123, 253, 264,
+      60, 49, 38, 50, 59, 160, 72, 74, 78, 84, 147, 67, 83, 263, 88, 162, 79, 286,
+    ])
+  })
+
+  it('keeps the corrected published answers', () => {
+    const byId = Object.fromEntries(SAMPLE_SECTIONS.flatMap(s => s.questions.map(q => [q.sourceId, q])))
+    expect(byId[38].answer).toBe('B')
+    expect(byId[38].options.B).toMatch(/12 months/)
+    expect(byId[67].answer).toBe('B')
+    expect(byId[67].options.B).toMatch(/\(i\) and \(ii\)/)
+    expect(byId[111].answer).toBe('B')
+    expect(byId[162].answer).toBe('B')
+    expect(byId[162].options.B).toMatch(/0\.05/)
+    expect(byId[74].answer).toBe('A')
+    expect(byId[74].options.A).toMatch(/4-way stop/)
   })
 
   it('every question has three options, a valid answer, a reason and unique source', () => {
