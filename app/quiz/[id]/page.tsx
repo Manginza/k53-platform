@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { mulberry32 } from '@/lib/k53/randomise'
 import { buildPaidPaper, PaperShortfallError } from '@/lib/paid-paper'
 import { loadQuizQuestions } from '@/lib/quiz-questions'
+import { displayCourseTitle } from '@/lib/course-label'
 import { isFreeControlId, isOfficialPaper } from '@/lib/quiz-format'
 import { hasFullAccess } from '@/lib/access'
 import { readQuizTiming } from '@/lib/quiz-session'
@@ -165,7 +166,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
   return (
     <QuizClient
       questions={questions as QuizQuestion[]}
-      courseTitle={c.title}
+      courseTitle={displayCourseTitle(c)}
       courseId={c.id}
       testNumber={testNumber}
       isPremium={premium}

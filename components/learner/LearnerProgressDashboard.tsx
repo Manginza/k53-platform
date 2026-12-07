@@ -1,4 +1,5 @@
 import NextStepCard from '@/components/learner/NextStepCard'
+import { displayTestName } from '@/lib/course-label'
 import { formatLicenceCode, type LearnerProgress, type ProgressStatus } from '@/lib/learner-progress'
 
 const statusLabel = (status: ProgressStatus | 'passed' | 'failed') => ({
@@ -85,7 +86,7 @@ export default function LearnerProgressDashboard({ progress }: { progress: Learn
             {progress.tests.map(test => (
               <div key={`${test.courseId}:${test.testNumber}`} className="flex items-center justify-between gap-3 rounded-xl border border-gray-100 px-3 py-3">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-gray-800">{test.testName}</div>
+                  <div className="truncate text-sm font-semibold text-gray-800">{displayTestName(test.testName, test.licenceCode)}</div>
                   <div className="text-xs text-gray-400">Best score {test.bestPercentage}%</div>
                 </div>
                 <span className="shrink-0 rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-700">

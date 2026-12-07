@@ -8,6 +8,7 @@ import { EACH_ONCE_REGISTER_URL } from '@/lib/contact'
 import { publicSelect } from '@/lib/supabase-public'
 import { QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { absoluteUrl, breadcrumbSchema, canonical, jsonLd } from '@/lib/site'
+import { courseCodeLabel, displayCourseDescription, displayCourseTitle } from '@/lib/course-label'
 import type { Course } from '@/lib/types'
 
 // Course data is public and changes rarely: static HTML, regenerated hourly (ISR).
@@ -41,10 +42,9 @@ const loadCourse = cache(async (id: string) => {
   return { course, countByTest }
 })
 
-/** "code8" → "Code 8"; anything else falls back to the course title. */
+/** "code8" → "Code 8"; "code10" → "Code 10, 11 & 14". */
 function codeLabel(c: Course): string | null {
-  const m = /^code\s*(\d+)$/i.exec(c.code ?? '')
-  return m ? `Code ${m[1]}` : null
+  return courseCodeLabel(c.code)
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -59,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const fallback = label
     ? `${label} K53 learner's licence practice tests in the real test format: road signs, rules of the road and vehicle controls. Start with a free sample.`
     : `${c.title}: a timed K53 learner's licence practice test covering road signs, rules of the road and vehicle controls.`
-  const raw = (c.description ?? '').trim()
+  const raw = (displayCourseDescription(c.description, c.code) ?? '').trim()
   const description = raw.length >= 70 && raw.length <= 155 ? raw : fallback.length <= 155 ? fallback : `${fallback.slice(0, 152).trimEnd()}…`
   const path = `/courses/${c.id}`
   return {
@@ -130,8 +130,8 @@ export default async function CoursePage({ params }: Props) {
   const courseSchema = {
     '@context': 'https://schema.org',
     '@type': 'Course',
-    name: c.title,
-    description: c.description ?? undefined,
+    name: displayCourseTitle(c),
+    description: displayCourseDescription(c.description, c.code) ?? undefined,
     url: absoluteUrl(`/courses/${c.id}`),
     provider: { '@id': `${absoluteUrl('/')}/#organization`, '@type': 'Organization', name: 'SK Driving', url: absoluteUrl('/') },
   }
@@ -144,7 +144,7 @@ export default async function CoursePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema([
           { name: 'Home', path: '/' },
           { name: 'Courses', path: '/courses' },
-          { name: c.title, path: `/courses/${c.id}` },
+          { name: displayCourseTitle(c), path: `/courses/${c.id}` },
         ])) }}
       />
       <Link href="/courses" className="text-blue-600 hover:underline text-sm font-medium mb-8 inline-block">
@@ -153,9 +153,9 @@ export default async function CoursePage({ params }: Props) {
 
       {/* Course header */}
       <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm mb-8">
-        <div className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3">{c.code}</div>
-        <h1 className="text-3xl font-extrabold text-gray-900 mb-3">{c.title}</h1>
-        <p className="text-gray-500 leading-relaxed">{c.description}</p>
+        <div className="text-xs font-bold text-blue-600 tracking-widest mb-3">{codeLabel(c) ?? c.code}</div>
+        <h1 className="text-3xl font-extrabold text-gray-900 mb-3">{displayCourseTitle(c)}</h1>
+        <p className="text-gray-500 leading-relaxed">{displayCourseDescription(c.description, c.code)}</p>
       </div>
 
       {/* Tests */}

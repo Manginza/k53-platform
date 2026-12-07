@@ -114,7 +114,7 @@ export default function LearnersVsDriversLicence({ post }: { post: BlogPost }) {
         practice diagram and says so.
       </p>
       <p>
-        Our <A href="/courses">practice tests</A> are aimed at the Code 8 and Code 10 theory candidates actually book.
+        Our <A href="/courses">practice tests</A> are the Code 8 course and the Code 10, 11 &amp; 14 heavy-vehicle course.
         The <A href="/k53-learners-study-guide">study guide</A> explains the three sections without tying them to a
         single old code name. Use both after you know your learner’s code, not before.
       </p>

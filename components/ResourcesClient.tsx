@@ -10,15 +10,15 @@ const resources = [
   { category: 'Code 8', title: 'Code 8 — Test 2 (Answers Highlighted)', description: 'Code 8 Test 2 with correct answers highlighted in green or underlined. Use alongside the interactive quiz to reinforce your knowledge.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code8%20test%202(correct%20answers%20are%20either%20green%20or%20underlined).pdf' },
   { category: 'Code 8', title: 'Code 8 — Test 3', description: "A full Code 8 practice test to further prepare you for the official K53 learner's licence examination.", url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%208%20Test%203.pdf' },
   { category: 'Code 8', title: 'Code 8 — Driving Test Quiz', description: 'A focused quiz covering the most commonly tested Code 8 driving scenarios, road signs, and rules of the road.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%208%20Driving%20Test%20Quiz.pdf' },
-  { category: 'Code 10', title: 'Code 10 / 14 — Test Memo 1', description: "Test memorandum for Code 10 and Code 14 learner's licence candidates. Includes model answers for the first official test paper.", url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010_14%20Test%20Memo%201.pdf' },
-  { category: 'Code 10', title: 'Code 10 — Memo Part 2 (Answers Highlighted)', description: 'Code 10 test memorandum Part 2 with correct answers highlighted in green or underlined for easy identification.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010%20Memo%20Part%202(Answers%20Highlighted%20Green%20or%20Underlined).pdf' },
-  { category: 'Code 10', title: 'Code 10 — Memo 3 (Answers Highlighted)', description: 'Code 10 Memo 3 with correct answers clearly highlighted in green or underlined throughout the document.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010%20Memo%203(Correct%20answers%20Highlighted%20Green%20or%20underlines).pdf' },
+  { category: 'Code 10, 11 & 14', title: 'Code 10, 11 & 14 — Test Memo 1', description: "Test memorandum for Code 10, 11 and 14 learner's licence candidates. Includes model answers for the first official test paper.", url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010_14%20Test%20Memo%201.pdf' },
+  { category: 'Code 10, 11 & 14', title: 'Code 10, 11 & 14 — Memo Part 2 (Answers Highlighted)', description: 'Heavy-vehicle test memorandum Part 2 with correct answers highlighted in green or underlined for easy identification.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010%20Memo%20Part%202(Answers%20Highlighted%20Green%20or%20Underlined).pdf' },
+  { category: 'Code 10, 11 & 14', title: 'Code 10, 11 & 14 — Memo 3 (Answers Highlighted)', description: 'Heavy-vehicle Memo 3 with correct answers clearly highlighted in green or underlined throughout the document.', url: 'https://wzqgjzqylkbwyvzyzywu.supabase.co/storage/v1/object/public/resources/pdfs/Code%2010%20Memo%203(Correct%20answers%20Highlighted%20Green%20or%20underlines).pdf' },
 ]
 
 const categoryColours: Record<string, string> = {
   Reference: 'bg-purple-100 text-purple-700',
   'Code 8':  'bg-blue-100 text-blue-700',
-  'Code 10': 'bg-green-100 text-green-700',
+  'Code 10, 11 & 14': 'bg-green-100 text-green-700',
 }
 
 function PdfIcon() {
@@ -93,7 +93,7 @@ export default function ResourcesClient() {
   const grouped = {
     Reference: resources.filter(r => r.category === 'Reference'),
     'Code 8':  resources.filter(r => r.category === 'Code 8'),
-    'Code 10': resources.filter(r => r.category === 'Code 10'),
+    'Code 10, 11 & 14': resources.filter(r => r.category === 'Code 10, 11 & 14'),
   }
 
   return (

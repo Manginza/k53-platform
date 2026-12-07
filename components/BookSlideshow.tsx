@@ -45,7 +45,7 @@ export default function BookSlideshow() {
             Study Resource
           </p>
           <h3 className="text-white font-extrabold text-lg leading-tight">
-            Code 10 Memo &mdash; Part 1
+            Code 10, 11 &amp; 14 Memo &mdash; Part 1
           </h3>
         </div>
         <span className="bg-blue-600 text-blue-100 text-sm font-mono px-3 py-1.5 rounded-full shrink-0">
@@ -59,7 +59,7 @@ export default function BookSlideshow() {
         <img
           key={url}
           src={url}
-          alt={`Code 10 Memo Part 1 — slide ${index + 1} of ${total}`}
+          alt={`Code 10, 11 & 14 Memo Part 1 — slide ${index + 1} of ${total}`}
           className="absolute inset-0 w-full h-full object-contain p-2"
           loading="eager"
         />

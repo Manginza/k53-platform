@@ -32,6 +32,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { userHasFullAccess } from '@/lib/access'
 import { getExplanationsForQuestions } from '@/lib/learn-mode'
 import { ACCESS_PRICE, ACCESS_DURATION_DAYS } from '@/lib/contact'
+import { CODE10_LABEL, displayCourseTitle } from '@/lib/course-label'
 import { mulberry32 } from '@/lib/k53/randomise'
 import { buildPaidPaper, freeControlById, isFreeControlId, shuffleAnswerOptions } from '@/lib/paid-paper'
 import { loadQuizQuestions, loadQuizQuestionsByIds } from '@/lib/quiz-questions'
@@ -40,7 +41,7 @@ import {
   MOTORCYCLE_CONTROLS, orderForTest, percentagePoints, sectionScores, SPLIT_PASS_MARK,
   type PaidSection,
 } from '@/lib/quiz-format'
-import { resolvePublicImageUrl, sendButtons, sendImage, sendLinkButton, sendList, sendText, clip } from '@/lib/whatsapp/api'
+import { LIMITS, resolvePublicImageUrl, sendButtons, sendImage, sendLinkButton, sendList, sendText, clip } from '@/lib/whatsapp/api'
 import {
   classifyText, countsAsFreeAttempt, maskNumber, needsSplitDelivery, optionLetters, questionBody, resultText,
   type Letter,
@@ -57,7 +58,7 @@ const FOOTER = 'Type STOP to end the test'
 /** The tests offered on WhatsApp, in menu order. */
 const CATALOGUE: { code: string; label: string; tests: number[] }[] = [
   { code: 'code8',     label: 'Code 8',     tests: [1, 2, 3] },
-  { code: 'code10',    label: 'Code 10',    tests: [1, 2, 3] },
+  { code: 'code10',    label: CODE10_LABEL, tests: [1, 2, 3] },
   { code: 'final-k53', label: 'Final test', tests: [1] },
 ]
 
@@ -348,15 +349,19 @@ async function sendMenu(db: Db, user: WaUser): Promise<void> {
   const rows = CATALOGUE.flatMap(c => {
     const course = courses.get(c.code)
     if (!course) return []
-    return c.tests.map(t => ({
-      id: `test:${course.id}:${t}`,
-      title: testLabel(c.code, t),
-      description: c.code === 'final-k53'
+    return c.tests.map(t => {
+      const full = testLabel(c.code, t)
+      const detail = c.code === 'final-k53'
         ? 'Mixed questions: Code 8, 10 and motorcycle'
         : isOfficialPaper(c.code)
           ? `64 questions · pass ${SPLIT_PASS_MARK.rules}, ${SPLIT_PASS_MARK.signs} and ${SPLIT_PASS_MARK.controls}`
-          : course.title,
-    }))
+          : displayCourseTitle(course)
+      // List row titles are 24 characters. The heavy-course label fits; the
+      // test number moves into the description when the full line does not.
+      const title = full.length <= LIMITS.rowTitle ? full : c.label
+      const description = full.length <= LIMITS.rowTitle ? detail : `Test ${t} · ${detail}`
+      return { id: `test:${course.id}:${t}`, title, description }
+    })
   })
 
   if (rows.length === 0) {
@@ -785,7 +790,7 @@ async function saveLinkedResult(
       course_id: session.course_id,
       test_number: session.test_number,
       submission_key: session.id,
-      test_name: `${courseTitle ?? 'Practice test'} — Test ${session.test_number}`,
+      test_name: `${displayCourseTitle({ code: courseCode, title: courseTitle })} — Test ${session.test_number}`,
       licence_code: courseCode ?? null,
       score: correct,
       total_questions: total,

@@ -17,7 +17,7 @@ const FEATURES = [
   { icon: '📖', label: 'Full Live Notes', sub: 'All 18 chapters of the Road Signs Manual + quizzes' },
   { icon: '📜', label: 'Rules of the Road', sub: '8 chapters with end-of-chapter exam questions' },
   { icon: '🎬', label: 'Video lessons', sub: 'Session recordings you can watch anytime' },
-  { icon: '🗂️', label: 'Study resources', sub: 'Guides, notes and Code 10 memo slides' },
+  { icon: '🗂️', label: 'Study resources', sub: 'Guides, notes and Code 10, 11 & 14 memo slides' },
 ]
 
 export default function QuizPaywall({ courseId, trialCta = false }: { courseId: number; trialCta?: boolean }) {

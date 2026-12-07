@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { LIGHT_AND_HEAVY } from '@/lib/course-label'
 import { createClient } from '@/lib/supabase-browser'
 import { COOKIE_BANNER_ATTR } from '@/components/CookieBanner'
 import { EACH_ONCE_REGISTER_URL, ACCESS_PRICE } from '@/lib/contact'
@@ -83,13 +84,13 @@ export default function EachOncePopup() {
             Each Once Special
           </div>
           <h2 id="each-once-title" className="text-2xl font-extrabold mb-1">Try every practice test free — once</h2>
-          <p className="text-sm text-blue-100">Code 8 and Code 10. Register free, no payment needed.</p>
+          <p className="text-sm text-blue-100">{LIGHT_AND_HEAVY}. Register free, no payment needed.</p>
         </div>
 
         <div className="px-7 py-6">
           <ul className="space-y-2.5 text-sm text-gray-700 mb-6">
             {[
-              'Try Code 8 Tests 1–3 and Code 10 Tests 1–3, 2 minutes each, free',
+              `Try ${LIGHT_AND_HEAVY} Tests 1–3, 2 minutes each, free`,
               'Get your combined score across all the tests',
               `Like it? Unlock unlimited retakes until you pass for ${ACCESS_PRICE}`,
             ].map(b => (

@@ -7,6 +7,7 @@ import { completeTrial, getTrialSummary, isTrialTest, type TrialSummary } from '
 import type { CategoryScore } from '@/lib/learner-progress'
 import { loadQuizQuestions } from '@/lib/quiz-questions'
 import { gradeOfficialSubmission } from '@/lib/practice-result'
+import { displayCourseTitle } from '@/lib/course-label'
 import { categoryFor, isOfficialPaper, percentagePoints } from '@/lib/quiz-format'
 import { isFreeControlId } from '@/lib/paid-paper'
 
@@ -131,7 +132,7 @@ export async function POST(request: NextRequest) {
       course_id: courseId,
       test_number: testNumber,
       submission_key: submissionKey,
-      test_name: `${course.title} — Test ${testNumber}`,
+      test_name: `${displayCourseTitle(course)} — Test ${testNumber}`,
       licence_code: course.code,
       score,
       total_questions: total,
