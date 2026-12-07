@@ -109,7 +109,7 @@ export default function FreePracticeTestPage() {
       <section className="section-container max-w-3xl -mt-6 sm:-mt-8 pb-10">
         <FreePracticeTest />
         <p className="mt-3 text-center text-xs text-gray-500">
-          {SAMPLE_QUESTION_COUNT} free practice questions · scored by section · last checked {LAST_CHECKED}
+          {SAMPLE_QUESTION_COUNT} free practice questions · 1 minute per question · pass mark 80% · last checked {LAST_CHECKED}
         </p>
       </section>
 
