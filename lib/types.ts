@@ -17,6 +17,8 @@ export interface QuizQuestion {
   correct_answer: 'A' | 'B' | 'C'
   image_url: string | null
   image_ref: string | null
+  /** Set by migration 31. Absent or null until then: infer from image_url. */
+  section?: 'rules' | 'signs' | 'controls' | null
   explanation?: string | null
   traffic_department_variants?: string[] | null
 }

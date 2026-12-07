@@ -29,7 +29,7 @@ export const FAQ_ITEMS: { q: string; a: string }[] = [
   },
   {
     q: 'What is the difference between Code 8, Code 10 and Code 14 learners licences?',
-    a: "In broad terms, Code 8 covers light motor vehicles such as cars, Code 10 covers heavier vehicles, and Code 14 covers extra-heavy vehicles and combinations. The learner's licence theory covers the same core areas — rules of the road, signs and controls — and SK Driving provides study materials and practice tests aimed at the relevant code.",
+    a: "Code 8 covers light motor vehicles such as cars. Heavier vehicles and combinations — what people call Code 10, Code 11 and Code 14 — are one course on SK Driving: Code 10, 11 & 14. The learner's theory is still rules of the road, signs and controls.",
   },
 ]
 
@@ -164,7 +164,7 @@ export default function LearnersLicenceStudyMaterials({ post }: { post: BlogPost
               'Practise road signs and the rules of the road until they become second nature.',
               'Improve your understanding of how K53 examination questions are framed.',
               'Identify knowledge gaps through repeated practice and focus your study where it counts.',
-              'Prepare for Code 8, Code 10 and Code 14 learners licence study materials where applicable.',
+              'Prepare with Code 8 study materials, or the Code 10, 11 & 14 heavy-vehicle course.',
             ].map(item => (
               <li key={item} className="flex gap-3">
                 <span aria-hidden="true" className="mt-0.5 text-green-600 font-bold">✓</span>
@@ -227,7 +227,7 @@ export default function LearnersLicenceStudyMaterials({ post }: { post: BlogPost
             <li className="flex gap-3"><span aria-hidden="true" className="mt-0.5 text-green-600 font-bold">✓</span>
               <span><Link href="/live-notes" className="text-brand-600 font-semibold underline underline-offset-2 hover:text-brand-700">Live Notes</Link> covering road signs and the rules of the road in plain language.</span></li>
             <li className="flex gap-3"><span aria-hidden="true" className="mt-0.5 text-green-600 font-bold">✓</span>
-              <span>Free <Link href="/courses" className="text-brand-600 font-semibold underline underline-offset-2 hover:text-brand-700">practice tests</Link> for Code 8, Code 10 and Code 14 learners.</span></li>
+              <span>Free <Link href="/courses" className="text-brand-600 font-semibold underline underline-offset-2 hover:text-brand-700">practice tests</Link> for Code 8 and for Code 10, 11 &amp; 14.</span></li>
           </ul>
 
           {/* FAQ */}
@@ -256,7 +256,7 @@ export default function LearnersLicenceStudyMaterials({ post }: { post: BlogPost
           <h2 className="text-2xl font-extrabold text-gray-900 pt-2">Keep preparing</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
-              ['Free practice tests', 'Code 8, 10 & 14 learners tests', '/courses'],
+              ['Free practice tests', 'Code 8 and Code 10, 11 & 14', '/courses'],
               ['K53 study guide', 'What to learn, in order', '/k53-learners-study-guide'],
               ['Live Notes', 'Road signs & rules of the road', '/live-notes'],
               ['Find a testing centre', 'Where to write near you', '/centers'],

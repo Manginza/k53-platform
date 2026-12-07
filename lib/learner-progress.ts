@@ -1,3 +1,5 @@
+import { CODE10_LABEL, courseCodeLabel, displayTestName } from '@/lib/course-label'
+
 export type LicenceCode = 'code8' | 'code10' | 'code14'
 export type LearnerSection = 'live_notes' | 'road_rules'
 export type ProgressStatus = 'not_started' | 'in_progress' | 'completed'
@@ -191,7 +193,7 @@ export function buildLearnerProgress(source: ProgressSource): LearnerProgress {
       kind: 'practice',
       title: lowAfterRepeats ? 'Review, then try this test again' : 'Your next step',
       message: lowAfterRepeats
-        ? `You have completed ${latest.testName} ${latest.attempts} times. Review your incorrect answers and study the related material before another calm attempt.`
+        ? `You have completed ${displayTestName(latest.testName, latest.licenceCode)} ${latest.attempts} times. Review your incorrect answers and study the related material before another calm attempt.`
         : `You have completed this test ${Math.min(latest.attempts, 3)} of 3 times. We recommend writing the same test at least three times. Review your incorrect answers, then try again to strengthen your confidence.${remaining === 0 ? ' You are building strong consistency.' : ''}`,
       buttonLabel: lowAfterRepeats ? 'Review and Retry Test' : latest.attempts === 2 ? 'Complete Third Attempt' : 'Repeat This Test',
       href: `/quiz/${latest.courseId}?test=${latest.testNumber}`,
@@ -237,7 +239,7 @@ function crossCodeMessage(main: LicenceCode | null, counts: Record<LicenceCode, 
     ? ' Code 14 is also available as optional advanced practice; keep your selected code as your main path.'
     : ''
   if (main === 'code8' && counts.code10 === 0) {
-    return `Extra preparation: try a Code 10 practice test too. Road-sign and rules-of-the-road knowledge overlaps, while some vehicle-control questions differ.${advanced}`
+    return `Extra preparation: try a ${CODE10_LABEL} practice test too. Road-sign and rules-of-the-road knowledge overlaps, while some vehicle-control questions differ.${advanced}`
   }
   if (main === 'code10' && counts.code8 === 0) {
     return `Extra preparation: try a Code 8 practice test too. Road-sign and rules-of-the-road knowledge overlaps, while some vehicle-control questions differ.${advanced}`
@@ -262,4 +264,4 @@ function weakestAcrossAttempts(attempts: PracticeAttempt[]): string | null {
     .sort((a, b) => (a[1].correct / a[1].total) - (b[1].correct / b[1].total))[0]?.[0] ?? null
 }
 
-export const formatLicenceCode = (code: string) => code.replace('code', 'Code ')
+export const formatLicenceCode = (code: string) => courseCodeLabel(code) ?? code

@@ -5,7 +5,11 @@ import { hasFullAccess } from '@/lib/access'
 import { loadLearnerProgress } from '@/lib/learner-progress-server'
 import { completeTrial, getTrialSummary, isTrialTest, type TrialSummary } from '@/lib/trial'
 import type { CategoryScore } from '@/lib/learner-progress'
-import { categoryFor } from '@/lib/quiz-format'
+import { loadQuizQuestions } from '@/lib/quiz-questions'
+import { gradeOfficialSubmission } from '@/lib/practice-result'
+import { displayCourseTitle } from '@/lib/course-label'
+import { categoryFor, isOfficialPaper, percentagePoints } from '@/lib/quiz-format'
+import { isFreeControlId } from '@/lib/paid-paper'
 
 type Option = 'A' | 'B' | 'C'
 
@@ -15,6 +19,7 @@ interface CompletionBody {
   submissionKey: string
   answers: Record<string, Option>
   questionIds: number[]
+  paperSeed?: number
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -31,41 +36,91 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid completion data.' }, { status: 400 })
   }
 
-  const { courseId, testNumber, submissionKey, answers, questionIds } = body
+  const { courseId, testNumber, submissionKey, answers, questionIds, paperSeed } = body
   if (!Number.isInteger(courseId) || !Number.isInteger(testNumber) || !UUID_RE.test(submissionKey)
       || !answers || !Array.isArray(questionIds) || questionIds.length === 0) {
     return NextResponse.json({ error: 'Incomplete test result.' }, { status: 400 })
   }
 
-  const uniqueQuestionIds = Array.from(new Set(questionIds.filter(Number.isInteger)))
-  const [{ data: course }, { data: questions, error: questionsError }] = await Promise.all([
-    supabase.from('courses').select('id, title, code').eq('id', courseId).maybeSingle(),
-    supabase.from('quiz_questions').select('id, question, correct_answer, image_url, image_ref')
-      .eq('course_id', courseId).eq('test_number', testNumber).in('id', uniqueQuestionIds),
-  ])
-  if (!course || questionsError || !questions || questions.length !== uniqueQuestionIds.length) {
-    return NextResponse.json({ error: 'This test result could not be verified.' }, { status: 400 })
+  const { data: course } = await supabase.from('courses').select('id, title, code').eq('id', courseId).maybeSingle()
+  if (!course) return NextResponse.json({ error: 'This test result could not be verified.' }, { status: 400 })
+
+  const answerById: Record<number, Option | undefined> = {}
+  for (const [key, value] of Object.entries(answers)) {
+    const id = Number(key)
+    if (Number.isInteger(id) && (value === 'A' || value === 'B' || value === 'C')) answerById[id] = value
   }
 
-  const score = questions.filter(question => answers[String(question.id)] === question.correct_answer).length
-  const total = questions.length
-  const percentage = total ? Math.round((score / total) * 10000) / 100 : 0
-  const categories: Record<string, CategoryScore> = {}
-  for (const question of questions) {
-    const category = categoryFor(question)
-    const current = categories[category] ?? { correct: 0, total: 0, percentage: 0 }
-    current.total += 1
-    if (answers[String(question.id)] === question.correct_answer) current.correct += 1
-    current.percentage = Math.round((current.correct / current.total) * 100)
-    categories[category] = current
-  }
+  let score = 0
+  let total = 0
+  let percentage = 0
+  let resultPassed = false
+  let categories: Record<string, CategoryScore> = {}
+  let answerRows: { question_id: number; selected_answer: Option | null; is_correct: boolean }[] = []
 
-  const isSplit = testNumber === 2 && ['code8', 'code10'].includes(course.code)
-  const resultPassed = isSplit
-    ? (categories['Rules of the Road']?.correct ?? 0) >= 22
-      && Object.entries(categories).filter(([name]) => name !== 'Rules of the Road')
-        .reduce((sum, [, value]) => sum + value.correct, 0) >= 22
-    : percentage >= 75
+  if (isOfficialPaper(course.code)) {
+    if (!Number.isInteger(paperSeed)) {
+      return NextResponse.json({ error: 'This exam paper could not be verified. Start the test again.' }, { status: 400 })
+    }
+    const pool = await loadQuizQuestions(supabase, courseId)
+    if (pool.error) {
+      return NextResponse.json({ error: 'This test result could not be verified.' }, { status: 400 })
+    }
+    const graded = gradeOfficialSubmission({
+      courseCode: course.code,
+      pool: pool.questions,
+      paperSeed: paperSeed as number,
+      questionIds,
+      answers: answerById,
+    })
+    if (!graded.ok) return NextResponse.json({ error: graded.error }, { status: 400 })
+    score = graded.score
+    total = graded.total
+    percentage = graded.percentage
+    resultPassed = graded.passed
+    categories = graded.categories
+    answerRows = graded.rows.filter(row => row.inBank).map(row => ({
+      question_id: row.id,
+      selected_answer: row.selected === 'A' || row.selected === 'B' || row.selected === 'C' ? row.selected : null,
+      is_correct: row.isCorrect,
+    }))
+  } else {
+    const uniqueQuestionIds = Array.from(new Set(questionIds.filter(id => Number.isInteger(id) && !isFreeControlId(id))))
+    const { data: questions, error: questionsError } = await supabase
+      .from('quiz_questions')
+      .select('id, question, correct_answer, image_url, image_ref, section')
+      .eq('course_id', courseId)
+      .eq('test_number', testNumber)
+      .in('id', uniqueQuestionIds)
+    const missingSection = questionsError && /section/i.test(questionsError.message ?? '')
+    const legacy = missingSection
+      ? await supabase.from('quiz_questions')
+        .select('id, question, correct_answer, image_url, image_ref')
+        .eq('course_id', courseId)
+        .eq('test_number', testNumber)
+        .in('id', uniqueQuestionIds)
+      : { data: questions, error: questionsError }
+    if (legacy.error || !legacy.data || legacy.data.length !== uniqueQuestionIds.length) {
+      return NextResponse.json({ error: 'This test result could not be verified.' }, { status: 400 })
+    }
+    score = legacy.data.filter(question => answerById[question.id] === question.correct_answer).length
+    total = legacy.data.length
+    percentage = percentagePoints(score, total)
+    for (const question of legacy.data) {
+      const category = categoryFor(question)
+      const current = categories[category] ?? { correct: 0, total: 0, percentage: 0 }
+      current.total += 1
+      if (answerById[question.id] === question.correct_answer) current.correct += 1
+      current.percentage = Math.round((current.correct / current.total) * 100)
+      categories[category] = current
+    }
+    resultPassed = percentage >= 75
+    answerRows = legacy.data.map(question => ({
+      question_id: question.id,
+      selected_answer: answerById[question.id] ?? null,
+      is_correct: answerById[question.id] === question.correct_answer,
+    }))
+  }
   const isFinal = course.code === 'final-k53'
 
   let { data: attempt } = await supabase.from('quiz_attempts')
@@ -77,7 +132,7 @@ export async function POST(request: NextRequest) {
       course_id: courseId,
       test_number: testNumber,
       submission_key: submissionKey,
-      test_name: `${course.title} — Test ${testNumber}`,
+      test_name: `${displayCourseTitle(course)} — Test ${testNumber}`,
       licence_code: course.code,
       score,
       total_questions: total,
@@ -104,15 +159,11 @@ export async function POST(request: NextRequest) {
 
   if (!attempt) return NextResponse.json({ error: 'Unable to save this attempt.' }, { status: 500 })
 
-  const answerRows = questions.map(question => ({
-    attempt_id: attempt.id,
-    question_id: question.id,
-    selected_answer: answers[String(question.id)] ?? null,
-    is_correct: answers[String(question.id)] === question.correct_answer,
-  }))
-  const { error: answersError } = await supabase.from('user_answers')
-    .upsert(answerRows, { onConflict: 'attempt_id,question_id', ignoreDuplicates: true })
-  if (answersError) console.error('[progress/practice-attempt] answer detail save failed:', answersError.message)
+  if (answerRows.length > 0) {
+    const { error: answersError } = await supabase.from('user_answers')
+      .upsert(answerRows.map(row => ({ ...row, attempt_id: attempt.id })), { onConflict: 'attempt_id,question_id', ignoreDuplicates: true })
+    if (answersError) console.error('[progress/practice-attempt] answer detail save failed:', answersError.message)
+  }
 
   const progress = await loadLearnerProgress(supabase, user.id)
   const currentAttempts = progress.tests.find(test => test.courseId === courseId && test.testNumber === testNumber)?.attempts

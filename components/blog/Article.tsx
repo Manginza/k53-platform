@@ -24,7 +24,7 @@ export function H2({ children }: { children: React.ReactNode }) {
 const DEFAULT_RELATED: { href: string; title: string; text: string }[] = [
   { href: '/k53-learners-study-guide', title: 'K53 study guide', text: 'What each section covers' },
   { href: '/k53-questions-and-answers', title: 'Free questions and answers', text: 'Practice with a reason for each answer' },
-  { href: '/courses', title: 'Practice tests', text: 'Timed tests for Code 8 and Code 10' },
+  { href: '/courses', title: 'Practice tests', text: 'Timed tests for Code 8 and Code 10, 11 & 14' },
   { href: '/centers', title: 'Find a testing centre', text: 'DLTCs across South Africa' },
 ]
 

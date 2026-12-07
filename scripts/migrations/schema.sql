@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS quiz_questions (
   correct_answer text not null check (correct_answer in ('A','B','C')),
   image_url      text,              -- Supabase Storage public URL
   image_ref      text,              -- e.g. 'C81.q1.img' or 'controls-diagram'
+  -- rules | signs | controls. Null until migration 31 backfills a row.
+  section        text check (section is null or section in ('rules', 'signs', 'controls')),
   created_at     timestamptz default now()
 );
 
@@ -46,6 +48,9 @@ DO $$ BEGIN
   END IF;
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='quiz_questions' AND column_name='image_ref') THEN
     ALTER TABLE quiz_questions ADD COLUMN image_ref text;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='quiz_questions' AND column_name='section') THEN
+    ALTER TABLE quiz_questions ADD COLUMN section text;
   END IF;
 END $$;
 

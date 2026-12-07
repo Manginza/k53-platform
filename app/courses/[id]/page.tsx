@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
-import { isTrialCourse } from '@/lib/trial'
+import { isTrialCourse, TRIAL_TEST_NUMBERS } from '@/lib/trial'
+import { isOfficialPaper, PAID_DRAW, SPLIT_PASS_MARK } from '@/lib/quiz-format'
 import { EACH_ONCE_REGISTER_URL } from '@/lib/contact'
 import { publicSelect } from '@/lib/supabase-public'
 import { QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { absoluteUrl, breadcrumbSchema, canonical, jsonLd } from '@/lib/site'
+import { courseCodeLabel, displayCourseDescription, displayCourseTitle } from '@/lib/course-label'
 import type { Course } from '@/lib/types'
 
 // Course data is public and changes rarely: static HTML, regenerated hourly (ISR).
@@ -40,10 +42,9 @@ const loadCourse = cache(async (id: string) => {
   return { course, countByTest }
 })
 
-/** "code8" → "Code 8"; anything else falls back to the course title. */
+/** "code8" → "Code 8"; "code10" → "Code 10, 11 & 14". */
 function codeLabel(c: Course): string | null {
-  const m = /^code\s*(\d+)$/i.exec(c.code ?? '')
-  return m ? `Code ${m[1]}` : null
+  return courseCodeLabel(c.code)
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -58,7 +59,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const fallback = label
     ? `${label} K53 learner's licence practice tests in the real test format: road signs, rules of the road and vehicle controls. Start with a free sample.`
     : `${c.title}: a timed K53 learner's licence practice test covering road signs, rules of the road and vehicle controls.`
-  const raw = (c.description ?? '').trim()
+  const raw = (displayCourseDescription(c.description, c.code) ?? '').trim()
   const description = raw.length >= 70 && raw.length <= 155 ? raw : fallback.length <= 155 ? fallback : `${fallback.slice(0, 152).trimEnd()}…`
   const path = `/courses/${c.id}`
   return {
@@ -74,6 +75,8 @@ export default async function CoursePage({ params }: Props) {
   if (!data) notFound()
   const { course: c, countByTest } = data
 
+  const paperQuestions = PAID_DRAW.rules + PAID_DRAW.signs + PAID_DRAW.controls
+  const passInfo = `${SPLIT_PASS_MARK.rules}/${PAID_DRAW.rules} rules · ${SPLIT_PASS_MARK.signs}/${PAID_DRAW.signs} signs · ${SPLIT_PASS_MARK.controls}/${PAID_DRAW.controls} controls`
   const tests = (c.code === 'final-k53' ? [
     {
       number:    1,
@@ -83,7 +86,20 @@ export default async function CoursePage({ params }: Props) {
       href:      `/quiz/${c.id}?test=1`,
       badge:     'Final Test',
     },
-  ] : [
+  ] : isOfficialPaper(c.code) ? (
+    Object.keys(countByTest)
+      .map(Number)
+      .filter(number => (countByTest[number] ?? 0) > 0)
+      .sort((a, b) => a - b)
+      .map(number => ({
+        number,
+        count: paperQuestions,
+        label: 'Exam paper',
+        passInfo,
+        href: `/quiz/${c.id}?test=${number}`,
+        badge: 'K53 Format',
+      }))
+  ) : [
     {
       number:    1,
       count:     countByTest[1] ?? 0,
@@ -95,7 +111,7 @@ export default async function CoursePage({ params }: Props) {
       number:    2,
       count:     countByTest[2] ?? 0,
       label:     'Rules of Road + Road Signs',
-      passInfo:  '22/30 rules · 22/30 signs',
+      passInfo:  passInfo,
       href:      `/quiz/${c.id}?test=2`,
       badge:     'K53 Format',
     },
@@ -108,12 +124,14 @@ export default async function CoursePage({ params }: Props) {
       badge:     'K53 Format',
     },
   ]).filter(t => t.count > 0)
+  const trialTests = tests.filter(test => TRIAL_TEST_NUMBERS.includes(test.number))
+  const listsTestOutsideTrial = tests.some(test => !TRIAL_TEST_NUMBERS.includes(test.number))
 
   const courseSchema = {
     '@context': 'https://schema.org',
     '@type': 'Course',
-    name: c.title,
-    description: c.description ?? undefined,
+    name: displayCourseTitle(c),
+    description: displayCourseDescription(c.description, c.code) ?? undefined,
     url: absoluteUrl(`/courses/${c.id}`),
     provider: { '@id': `${absoluteUrl('/')}/#organization`, '@type': 'Organization', name: 'SK Driving', url: absoluteUrl('/') },
   }
@@ -126,7 +144,7 @@ export default async function CoursePage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema([
           { name: 'Home', path: '/' },
           { name: 'Courses', path: '/courses' },
-          { name: c.title, path: `/courses/${c.id}` },
+          { name: displayCourseTitle(c), path: `/courses/${c.id}` },
         ])) }}
       />
       <Link href="/courses" className="text-blue-600 hover:underline text-sm font-medium mb-8 inline-block">
@@ -135,17 +153,27 @@ export default async function CoursePage({ params }: Props) {
 
       {/* Course header */}
       <div className="bg-white rounded-2xl p-8 border border-gray-200 shadow-sm mb-8">
-        <div className="text-xs font-bold text-blue-600 uppercase tracking-widest mb-3">{c.code}</div>
-        <h1 className="text-3xl font-extrabold text-gray-900 mb-3">{c.title}</h1>
-        <p className="text-gray-500 leading-relaxed">{c.description}</p>
+        <div className="text-xs font-bold text-blue-600 tracking-widest mb-3">{codeLabel(c) ?? c.code}</div>
+        <h1 className="text-3xl font-extrabold text-gray-900 mb-3">{displayCourseTitle(c)}</h1>
+        <p className="text-gray-500 leading-relaxed">{displayCourseDescription(c.description, c.code)}</p>
       </div>
 
       {/* Tests */}
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
         <h2 className="font-bold text-lg text-gray-900 mb-4">Available Tests</h2>
+        {isOfficialPaper(c.code) && (
+          <p className="mb-4 text-sm leading-relaxed text-gray-600">
+            Each test below is a new {paperQuestions}-question exam paper: {PAID_DRAW.rules} rules of the road,{' '}
+            {PAID_DRAW.signs} road signs, signals and markings, and {PAID_DRAW.controls} vehicle controls.
+            You need at least {SPLIT_PASS_MARK.rules}, {SPLIT_PASS_MARK.signs} and {SPLIT_PASS_MARK.controls}.
+            A section that is short of its mark fails the paper. The questions are drawn at random,
+            so the next attempt is a different paper.
+          </p>
+        )}
         {isTrialCourse(c.code) ? (
           <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
-            <strong>Each Once Special:</strong> registered learners get a free 2-minute go at every test below,
+            <strong>Each Once Special:</strong> registered learners get a free 2-minute go at{' '}
+            {listsTestOutsideTrial ? `Tests ${trialTests.map(test => test.number).join(', ')}` : 'every test below'},
             then a combined score.{' '}
             <Link href={EACH_ONCE_REGISTER_URL} className="font-bold underline">Register free</Link> or{' '}
             <Link href={`/login?next=/courses/${c.id}`} className="font-bold underline">log in</Link>.

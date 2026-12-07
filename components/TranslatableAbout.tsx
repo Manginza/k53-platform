@@ -7,7 +7,7 @@ const CONTENT: Record<string, { heading: string; paragraphs: string[] }> = {
       'SK Driving is South Africa’s trusted online platform for Learner’s Licence test preparation. We help thousands of learners pass their K53 exam on the first attempt.',
       'Our platform offers comprehensive practice tests covering Rules of the Road, Road Signs, and Vehicle Controls — aligned with the official K53 curriculum used by South African driving licence testing centres.',
       'With daily live YouTube sessions at 8pm, detailed Live Notes, and unlimited practice quizzes, we give you everything you need to walk into your test with confidence.',
-      'Whether you’re preparing for a Code 8 (light motor vehicle) or Code 10 (heavy motor vehicle) learner’s licence, SK Driving has you covered.',
+      'Whether you’re preparing for a Code 8 (light motor vehicle) or Code 10, 11 & 14 (heavy vehicles) learner’s licence, SK Driving has you covered.',
     ],
   },
   zu: {

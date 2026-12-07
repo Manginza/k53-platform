@@ -27,6 +27,7 @@ import AnalyticsEvents from "@/components/AnalyticsEvents";
 import AdSense from "@/components/AdSense";
 import { ADSENSE_CLIENT } from "@/lib/adsense";
 // import LiveSessionsButton from "@/components/LiveSessionsButton";
+import { LAYOUT_DESCRIPTION } from "@/lib/course-label";
 import { SITE_URL, organizationSchema, jsonLd } from "@/lib/site";
 
 const geistSans = localFont({
@@ -47,7 +48,7 @@ export const metadata: Metadata = {
         template: '%s | SK Driving',
     },
     // ≤155 chars. Pages override this with their own description.
-    description: "Free K53 learner's licence practice tests for South Africa: road signs, vehicle controls and rules of the road for Code 8, 10 and 14.",
+    description: LAYOUT_DESCRIPTION,
     keywords: [
         "learners licence test", "K53 learners licence", "learners licence practice test",
         "K53 test questions", "learners licence questions South Africa",

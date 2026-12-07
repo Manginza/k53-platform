@@ -4,21 +4,30 @@ import MemberLiveSessionCard from '@/components/MemberLiveSessionCard'
 import { publicSelect } from '@/lib/supabase-public'
 import { QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { canonical, jsonLd } from '@/lib/site'
+import {
+  COURSES_DESCRIPTION,
+  COURSES_OG_DESCRIPTION,
+  LIGHT_AND_HEAVY,
+  courseCodeLabel,
+  displayCourseDescription,
+  displayCourseTitle,
+} from '@/lib/course-label'
 import type { Course } from '@/lib/types'
 
 export const metadata: Metadata = {
-  title: "Online K53 Learners Course: Code 8 & Code 10 Practice Tests",
-  description: "Online K53 learner's licence course with timed Code 8 and Code 10 practice tests: road signs, rules of the road and vehicle controls. Free sample.",
+  title: `Online K53 Learners Course: ${LIGHT_AND_HEAVY}`,
+  description: COURSES_DESCRIPTION,
   keywords: [
     "a learners course", "online learners licence course", "K53 learners course South Africa",
     "learners licence practice test", "K53 practice test", "Code 8 learners test",
-    "Code 10 learners test", "K53 road signs questions", "learners licence study online",
+    "Code 10 learners test", "Code 11 learners test", "Code 14 learners test",
+    "K53 road signs questions", "learners licence study online",
     "free learners course South Africa", "learners licence mock test",
   ],
   alternates: canonical('/courses'),
   openGraph: {
-    title: "Online K53 Learners Course — Code 8 & Code 10 | SK Driving",
-    description: "The best online K53 learners licence course in South Africa. Practice road signs, rules of the road and vehicle controls for Code 8 and Code 10.",
+    title: `Online K53 Learners Course — ${LIGHT_AND_HEAVY} | SK Driving`,
+    description: COURSES_OG_DESCRIPTION,
     url: 'https://www.skdriving.co.za/courses',
   },
 }
@@ -41,8 +50,8 @@ export default async function CoursesPage() {
       position: index + 1,
       item: {
         '@type': 'Course',
-        name: course.title,
-        description: course.description,
+        name: displayCourseTitle(course),
+        description: displayCourseDescription(course.description, course.code),
         url: `https://www.skdriving.co.za/courses/${course.id}`,
         provider: { '@type': 'Organization', name: 'SK Driving', url: 'https://www.skdriving.co.za' },
       },
@@ -59,7 +68,7 @@ export default async function CoursesPage() {
           <span className="inline-block text-xs font-bold text-accent-400 uppercase tracking-widest mb-3">K53 Practice Tests</span>
           <h1 className="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight">Online K53 Learners Course</h1>
           <p className="text-blue-200 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
-            Choose your licence code and start practising. You need 75%+ in each section to pass the official test.
+            Choose your licence code and start practising. The official test is 22/28 rules, 23/28 signs and 6/8 controls. Each section is marked on its own.
           </p>
         </div>
       </section>
@@ -116,13 +125,13 @@ export default async function CoursesPage() {
                 href={`/courses/${course.id}`}
                 className="card-elevated p-7 group flex flex-col"
               >
-                <span className="inline-block text-xs font-bold text-brand-600 uppercase tracking-widest bg-brand-50 px-2.5 py-1 rounded-full mb-4 w-max">
-                  {course.code}
+                <span className="inline-block text-xs font-bold text-brand-600 tracking-wide bg-brand-50 px-2.5 py-1 rounded-full mb-4 w-max">
+                  {courseCodeLabel(course.code) ?? course.code}
                 </span>
                 <h2 className="text-xl font-extrabold text-gray-900 mb-2 group-hover:text-brand-700 transition-colors leading-snug">
-                  {course.title}
+                  {displayCourseTitle(course)}
                 </h2>
-                <p className="text-gray-500 text-sm leading-relaxed flex-1 mb-5">{course.description}</p>
+                <p className="text-gray-500 text-sm leading-relaxed flex-1 mb-5">{displayCourseDescription(course.description, course.code)}</p>
                 <span className="inline-flex items-center gap-1.5 text-brand-600 font-bold text-sm">
                   View tests
                   <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current group-hover:translate-x-0.5 transition-transform" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>

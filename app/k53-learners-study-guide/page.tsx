@@ -175,7 +175,7 @@ export default function K53StudyGuidePage() {
           <p className="mt-4 leading-7 text-gray-600">
             Make sure you know which learner&apos;s licence category you are writing before you study. The official learner&apos;s categories are Code 1 (motorcycles), Code 2 (light motor vehicles)
             and Code 3 (heavier vehicles); &ldquo;Code 8&rdquo;, &ldquo;Code 10&rdquo; and &ldquo;Code 14&rdquo; are everyday
-            names for driving licences. See{' '}
+            names for driving licences. On SK Driving the heavy-vehicle practice course is labelled Code 10, 11 &amp; 14 and covers that theory; the light-vehicle course is Code 8. See{' '}
             <Link href={GUIDES.codes.path} className="font-semibold text-blue-700 hover:underline">learner&apos;s licence codes explained</Link>{' '}
             for ages and which code to book.
           </p>

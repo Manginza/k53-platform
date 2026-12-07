@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 const FEATURES = [
-  'Unlimited timed practice tests (Code 8 & Code 10)',
+  'Unlimited timed practice tests (Code 8 and Code 10, 11 & 14)',
   'Full Live Notes — Road Signs Manual + Rules of the Road',
   'All study resources & PDFs',
   'All study videos',

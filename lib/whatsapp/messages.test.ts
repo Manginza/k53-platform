@@ -57,10 +57,30 @@ describe('free attempts and scores', () => {
     expect(countsAsFreeAttempt(3, 'time')).toBe(true)
   })
 
-  it('states the pass mark once the test is over', () => {
+  it('names each section of an exam paper, including the one that is short', () => {
+    const text = resultText({
+      reason: 'completed', label: 'Code 10 · Test 1', correct: 50, total: 64, answered: 64,
+      sections: {
+        rules: { correct: 22, total: 28, passMark: 22, passed: true },
+        signs: { correct: 22, total: 28, passMark: 23, passed: false },
+        controls: { correct: 6, total: 8, passMark: 6, passed: true },
+        correct: 50,
+        total: 64,
+        passed: false,
+        failed: ['signs'],
+      },
+    })
+    expect(text).toContain('Rules of the road: *22* of 28 (need 22) — passed')
+    expect(text).toContain('Road signs, signals and markings: *22* of 28 (need 23) — short')
+    expect(text).toContain('Vehicle controls: *6* of 8 (need 6) — passed')
+    expect(text).toContain('Still short: Road signs, signals and markings')
+  })
+
+  it('keeps the old two-section wording for a test that was already open', () => {
     const text = resultText({
       reason: 'completed', label: 'Code 8 · Test 2', correct: 40, total: 60, answered: 60,
-      split: { rules: { correct: 22, total: 30 }, signs: { correct: 18, total: 30 } },
+      sections: null,
+      legacySplit: { rules: { correct: 22, total: 30 }, signs: { correct: 18, total: 30 } },
     })
     expect(text).toContain('Rules of the Road: *22* of 30')
     expect(text).toContain('Road Signs & Controls: *18* of 30')

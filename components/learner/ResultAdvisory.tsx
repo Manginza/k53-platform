@@ -13,8 +13,10 @@ interface Props {
   courseId: number
   testNumber: number
   submissionKey: string
-  answers: Record<number, Option>
+  answers: Record<number, Option | undefined>
   questionIds: number[]
+  /** Present for a Code 8 / Code 10 exam paper. */
+  paperSeed?: number
 }
 
 interface SaveResult {
@@ -25,7 +27,7 @@ interface SaveResult {
 }
 
 export default function ResultAdvisory(props: Props) {
-  const { courseId, testNumber, submissionKey, answers, questionIds } = props
+  const { courseId, testNumber, submissionKey, answers, questionIds, paperSeed } = props
   const [result, setResult] = useState<SaveResult | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,7 +36,7 @@ export default function ResultAdvisory(props: Props) {
     fetch('/api/progress/practice-attempt', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ courseId, testNumber, submissionKey, answers, questionIds }),
+      body: JSON.stringify({ courseId, testNumber, submissionKey, answers, questionIds, paperSeed }),
     }).then(async response => {
       const body = await response.json()
       if (!response.ok) throw new Error(body.error ?? 'Unable to save progress.')
@@ -43,7 +45,7 @@ export default function ResultAdvisory(props: Props) {
       if (!cancelled) setError(reason instanceof Error ? reason.message : 'Unable to save progress.')
     })
     return () => { cancelled = true }
-  }, [courseId, testNumber, submissionKey, answers, questionIds])
+  }, [courseId, testNumber, submissionKey, answers, questionIds, paperSeed])
 
   if (result?.trial) return <TrialSummaryCard summary={result.trial} />
   if (result) return <NextStepCard nextStep={result.nextStep} attemptCount={result.attemptCount} />

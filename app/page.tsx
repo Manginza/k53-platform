@@ -6,6 +6,7 @@ import { hasFullAccess } from '@/lib/access'
 import { createClient } from '@/lib/supabase-server'
 import { FREE_TEST_URL, QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { canonical, jsonLd, organizationSchema } from '@/lib/site'
+import { HOME_DESCRIPTION, HOME_OG_DESCRIPTION, LIGHT_AND_HEAVY } from '@/lib/course-label'
 import { EACH_ONCE_REGISTER_URL, WHATSAPP_URL, WHATSAPP_LINK, WHATSAPP_DISPLAY, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, ACCESS_DURATION_DAYS } from '@/lib/contact'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
 export const metadata: Metadata = {
   // Absolute: the home page carries the brand in its own title.
   title: { absolute: "Free K53 Learner's Licence Practice Tests South Africa | SK Driving" },
-  description: "Free K53 learner's licence practice tests for South Africa: road signs, vehicle controls and rules of the road for Code 8, 10 and 14. Pass first time.",
+  description: HOME_DESCRIPTION,
   keywords: [
     "learners licence test South Africa", "K53 practice test", "free learners licence test",
     "K53 questions and answers", "learners licence road signs", "learners licence rules of the road",
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   alternates: canonical('/'),
   openGraph: {
     title: "Free K53 Learner's Licence Practice Tests | SK Driving",
-    description: "Pass your South African learner's licence first time. Free K53 practice tests for Code 8, Code 10 and Code 14 — road signs, vehicle controls, rules of the road.",
+    description: HOME_OG_DESCRIPTION,
     url: 'https://www.skdriving.co.za',
   },
 }
@@ -34,7 +35,7 @@ const websiteSchema = {
   '@type': 'WebSite',
   name: "SK Driving — K53 Learner's Licence Practice Tests",
   url: 'https://www.skdriving.co.za',
-  description: "Free K53 learner's licence practice tests for South Africa. Road signs, vehicle controls and rules of the road for Code 8, Code 10 and Code 14.",
+  description: HOME_DESCRIPTION,
   inLanguage: 'en-ZA',
   publisher: { '@id': organizationSchema['@id'] },
 }
@@ -215,7 +216,7 @@ export default async function Home() {
             <div className="mt-8 mx-auto max-w-xl rounded-2xl bg-white/10 border border-white/25 backdrop-blur-sm px-5 py-5 sm:px-6">
               <div className="text-[11px] font-extrabold uppercase tracking-widest text-accent-400 mb-1">Each Once Special</div>
               <p className="text-sm sm:text-base text-blue-50 mb-4">
-                Register free and take every Code 8 and Code 10 practice test once, then get your combined score.
+                Register free and take every {LIGHT_AND_HEAVY} practice test once, then get your combined score.
               </p>
               <Link
                 href={EACH_ONCE_REGISTER_URL}
@@ -231,7 +232,7 @@ export default async function Home() {
             {[
               '90% pass rate',
               '350+ practice questions',
-              'Code 8, 10 & 14',
+              LIGHT_AND_HEAVY,
               `Two months' access`,
             ].map(item => (
               <li key={item} className="flex items-center gap-2">
@@ -383,7 +384,7 @@ export default async function Home() {
         <div className="section-container max-w-3xl">
           <div className="text-center mb-8 sm:mb-10">
             <span className="inline-block text-xs font-bold text-brand-600 uppercase tracking-widest bg-brand-50 px-3 py-1 rounded-full mb-3">Study Material</span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Code 10 Memo — Part 1</h2>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Code 10, 11 &amp; 14 Memo — Part 1</h2>
             <p className="text-gray-500 text-sm sm:text-base max-w-xl mx-auto">
               {fullAccess
                 ? 'Flip through all 122 study slides. Use the arrows or your keyboard to navigate.'

@@ -15,6 +15,7 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { LIGHT_AND_HEAVY } from '@/lib/course-label'
 import { safeNextPath } from '@/lib/safe-next'
 import { createClient } from '@/lib/supabase-browser'
 import EmailSuggestion from '@/components/EmailSuggestion'
@@ -129,7 +130,7 @@ function RegisterForm() {
         {token
           ? 'Your account unlocks 60 days of full access. This link works once, for this email only.'
           : trial
-          ? 'Take every Code 8 and Code 10 practice test once, free, and get your combined score. One free attempt per learner.'
+          ? `Take every ${LIGHT_AND_HEAVY} practice test once, free, and get your combined score. One free attempt per learner.`
           : isPayFlow
           ? 'Save your email and password — you will use them to log back in and access your content after paying.'
           : 'Create your account to get started.'}

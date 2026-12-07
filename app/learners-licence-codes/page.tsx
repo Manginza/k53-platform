@@ -176,8 +176,8 @@ export default function CodesGuidePage() {
       </GuideSection>
 
       <PracticeCta
-        heading='Practising for Code 8 or Code 10?'
-        body='Start with the free K53 questions, then try the Code 8 and Code 10 timed practice tests.'
+        heading='Practising for Code 8 or Code 10, 11 & 14?'
+        body='Start with the free K53 questions, then try the Code 8 and Code 10, 11 & 14 timed practice tests.'
       />
 
       <GuideSection id="confirm" title="Confirm the code on your LL1 with the DLTC">

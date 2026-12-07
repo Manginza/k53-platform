@@ -173,7 +173,7 @@ export default function TestGuidePage() {
             <InternalLink href={FULL_TEST_URL}>full timed test</InternalLink> after a quick registration, and check you
             clear the minimum in all three sections, not just overall.</li>
           <li><strong>Fix your weakest section.</strong> Go back to the manual for the topics you keep getting wrong, then
-            test again. Our <InternalLink href="/courses">Code 8 and Code 10 practice tests</InternalLink> are scored by
+            test again. Our <InternalLink href="/courses">Code 8 and Code 10, 11 &amp; 14 practice tests</InternalLink> are scored by
             section.</li>
         </ol>
         <p>

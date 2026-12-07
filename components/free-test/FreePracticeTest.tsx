@@ -364,7 +364,7 @@ function Paywall({
         <p className="text-sm leading-relaxed text-gray-800">
           The full 64-question exam-format papers (28 rules, 28 signs and 8 controls, pass marks 22, 23 and 6)
           and the rest of the {PRACTICE_BANK_COUNT}-question bank are on the paid plan.
-          Full access is {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days and also includes the Code 8 and Code 10 timed tests, study notes, PDFs and videos.
+          Full access is {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days and also includes the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
         </p>
         <OfferLinks />
       </div>

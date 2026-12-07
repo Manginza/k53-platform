@@ -11,14 +11,15 @@
  * same IP — so making a new email does not buy a second go.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { displayCourseTitle } from '@/lib/course-label'
 
 /** Courses (by `courses.code`) that offer the Each Once trial. */
 export const TRIAL_COURSE_CODES = ['code8', 'code10']
 
 /**
- * The tests a free attempt covers — the same Tests 1–3 the course page lists.
- * (Code 10 also has a short Test 4 in the database that the course page does
- * not offer, so it is not part of the combined score.)
+ * The tests a free attempt covers. Tests 1–3 stay on the Each Once combined
+ * score. Code 10 Test 4 is listed on the course page as another exam paper,
+ * but it is not part of that combined score.
  */
 export const TRIAL_TEST_NUMBERS = [1, 2, 3]
 
@@ -179,7 +180,7 @@ export interface TrialSummary {
 /** Per-test results and the combined score for one course. */
 export async function getTrialSummary(admin: SupabaseClient, userId: string, courseId: number): Promise<TrialSummary> {
   const [{ data: course }, { data: qMeta }, { data: rows }] = await Promise.all([
-    admin.from('courses').select('title').eq('id', courseId).maybeSingle(),
+    admin.from('courses').select('title, code').eq('id', courseId).maybeSingle(),
     admin.from('quiz_questions').select('test_number').eq('course_id', courseId),
     admin.from('trial_attempts')
       .select('test_number, started_at, completed_at, score, total_questions')
@@ -208,7 +209,7 @@ export async function getTrialSummary(admin: SupabaseClient, userId: string, cou
 
   return {
     courseId,
-    courseTitle: course?.title ?? 'Practice tests',
+    courseTitle: course ? displayCourseTitle(course) : 'Practice tests',
     tests,
     completed,
     overallScore,

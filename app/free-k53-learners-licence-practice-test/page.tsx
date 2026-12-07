@@ -192,7 +192,7 @@ export default function FreePracticeTestPage() {
           <p className="mt-4">
             Ready for more? Take a{' '}
             <Link href={FULL_TEST_URL} className="font-semibold text-brand-700 underline">full timed practice test</Link>{' '}
-            and unlock every Code 8 and Code 10 test with{' '}
+            and unlock every Code 8 and Code 10, 11 &amp; 14 test with{' '}
             <Link href="/pricing" className="font-semibold text-brand-700 underline">full access</Link>.
           </p>
         </section>
