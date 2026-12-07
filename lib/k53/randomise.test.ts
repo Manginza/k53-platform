@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PRACTICE_BANK } from './bank'
 import { createMock, mulberry32, shuffleOptions } from './randomise'
-import { MOCK_DRAW, MOCK_TOTAL, SECTION_ORDER } from './types'
+import { FREE_DRAW, FREE_TOTAL, MOCK_DRAW, MOCK_TOTAL, SECTION_ORDER } from './types'
 
 describe('createMock', () => {
   it('draws the official 28 / 28 / 8 paper and no question twice', () => {
@@ -18,6 +18,16 @@ describe('createMock', () => {
       ...Array(28).fill('road-signs'),
       ...Array(8).fill('vehicle-controls'),
     ])
+  })
+
+  it('draws the free 21 / 20 / 6 set from the same bank', () => {
+    const paper = createMock(PRACTICE_BANK, mulberry32(3), FREE_DRAW)
+    expect(paper).toHaveLength(FREE_TOTAL)
+    expect(FREE_TOTAL).toBe(47)
+    expect(paper.filter(q => q.section === 'rules-of-the-road')).toHaveLength(21)
+    expect(paper.filter(q => q.section === 'road-signs')).toHaveLength(20)
+    expect(paper.filter(q => q.section === 'vehicle-controls')).toHaveLength(6)
+    expect(new Set(paper.map(q => q.id)).size).toBe(47)
   })
 
   it('is stable for a seed and changes when the seed changes', () => {

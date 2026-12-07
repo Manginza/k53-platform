@@ -39,6 +39,18 @@ export const SECTION_ORDER: readonly SectionId[] = [
 
 export const MOCK_TOTAL = SECTION_ORDER.reduce((sum, section) => sum + MOCK_DRAW[section], 0)
 
+/**
+ * One free set, in the same proportion as the 28/28/8 paper (21 + 20 + 6 = 47).
+ * Official pass marks are not applied to this shorter set.
+ */
+export const FREE_DRAW = {
+  'rules-of-the-road': 21,
+  'road-signs': 20,
+  'vehicle-controls': 6,
+} as const satisfies Record<SectionId, number>
+
+export const FREE_TOTAL = SECTION_ORDER.reduce((sum, section) => sum + FREE_DRAW[section], 0)
+
 export interface PracticeQuestion {
   /** Stable id. Published sample questions use `legacy-<sourceId>`. */
   id: string

@@ -91,8 +91,9 @@ export default function K53QuestionsPage() {
           <strong>Please note:</strong> these are practice questions based on the official K53 learner&apos;s manual and
           South African road traffic law, written in the same multiple-choice style as the test. They are not the
           official test questions. Learn <em>why</em> each answer is right and you will be ready for however the DLTC
-          words the question. This page stays in a fixed order so you can study it. The free practice test draws a
-          fresh 64-question paper, and shuffles the options, each time you start.
+          words the question. This page stays in a fixed order so you can study it, and it is not behind a paywall.
+          The free practice test gives one 47-question set in the browser. Full access adds a new 64-question paper
+          each time.
         </div>
 
         <p className="mt-6 text-gray-700 leading-relaxed">

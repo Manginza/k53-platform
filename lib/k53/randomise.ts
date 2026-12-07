@@ -70,10 +70,14 @@ export function shuffleOptions(
 }
 
 /**
- * One full mock: 28 rules, 28 signs, 8 controls, each drawn without
- * replacement, then each question's options shuffled.
+ * Draw one paper. Defaults to the full 28/28/8 mock. Pass FREE_DRAW for the
+ * one-time 47-question set. Options are shuffled either way.
  */
-export function createMock(bank: readonly PracticeQuestion[], rng: Rng): AttemptQuestion[] {
+export function createMock(
+  bank: readonly PracticeQuestion[],
+  rng: Rng,
+  draw: Readonly<Record<SectionId, number>> = MOCK_DRAW,
+): AttemptQuestion[] {
   const pools = new Map<SectionId, PracticeQuestion[]>()
   for (const section of SECTION_ORDER) pools.set(section, [])
   for (const question of bank) {
@@ -85,7 +89,7 @@ export function createMock(bank: readonly PracticeQuestion[], rng: Rng): Attempt
   const attempt: AttemptQuestion[] = []
   for (const section of SECTION_ORDER) {
     const pool = pools.get(section) ?? []
-    const need = MOCK_DRAW[section]
+    const need = draw[section]
     if (pool.length < need) {
       throw new Error(`Not enough ${section} questions to draw a mock (${pool.length} < ${need})`)
     }

@@ -1,22 +1,34 @@
 'use client'
 
 /**
- * FreePracticeTest — a no-sign-up 64-question K53 mock.
+ * FreePracticeTest — the public K53 mock.
  *
- * The paper is built in the browser when the learner presses Start, never
- * during render, so the server HTML and the first client render match.
- * Each attempt draws 28 rules, 28 signs and 8 controls and shuffles options.
- * The pass rule is the official per-section marks, not an overall percentage.
- * One minute is allowed for each question. The R99 full-access offer stays
- * on the result screen.
+ * First paint is a fixed "loading" card, so server and client HTML match.
+ * After mount we read /api/me/access (the existing fullAccess gate) and
+ * localStorage. Paid visitors (an active access grant, an admin, or a live
+ * free-promo window) get unlimited 28/28/8 papers. Everyone else gets one
+ * 47-question set; finishing it, or coming back after that, shows the paywall.
+ * The Each Once trial is a separate 2-minute sample of the paid course tests
+ * and does not unlock these 64-question papers.
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { getAccessStatus } from '@/lib/access-cache'
 import { ACCESS_DURATION_DAYS, ACCESS_PRICE, WHATSAPP_LINK } from '@/lib/contact'
-import { PRACTICE_BANK } from '@/lib/k53/bank'
+import { PRACTICE_BANK, PRACTICE_BANK_COUNT } from '@/lib/k53/bank'
+import {
+  browserStore,
+  decideGate,
+  readAllowance,
+  toAnswerMap,
+  writeAllowance,
+  type StoredFreeMock,
+} from '@/lib/k53/free-allowance'
 import { createMock, type AttemptQuestion } from '@/lib/k53/randomise'
 import { scoreAttempt } from '@/lib/k53/score'
-import { MOCK_DRAW, MOCK_TOTAL, PASS_MARK, SECTION_ORDER, SECTION_TITLE, type Letter } from '@/lib/k53/types'
+import {
+  FREE_DRAW, FREE_TOTAL, MOCK_DRAW, MOCK_TOTAL, PASS_MARK, SECTION_ORDER, SECTION_TITLE, type Letter,
+} from '@/lib/k53/types'
 import { CONTROLS_DIAGRAM, FULL_TEST_URL } from '@/lib/k53-sample-questions'
 
 const LETTERS: Letter[] = ['A', 'B', 'C']
@@ -36,17 +48,55 @@ const AFTER_MISS = [
   'Shake it off and keep going!',
 ]
 
+type Phase = 'checking' | 'start' | 'running' | 'paywall' | 'results'
+type Mode = 'full' | 'free'
+
 export default function FreePracticeTest() {
+  const [phase, setPhase] = useState<Phase>('checking')
+  const [mode, setMode] = useState<Mode>('free')
   const [attempt, setAttempt] = useState<AttemptQuestion[] | null>(null)
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<Record<number, Letter>>({})
   const [revealed, setRevealed] = useState(false)
-  const [finished, setFinished] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(SECONDS_PER_QUESTION)
   const [timedOut, setTimedOut] = useState(false)
 
   useEffect(() => {
-    if (!attempt || revealed || finished) return
+    let cancelled = false
+    getAccessStatus().then(status => {
+      if (cancelled) return
+      const store = browserStore()
+      const decision = decideGate(status.fullAccess, readAllowance(store))
+      if (decision.kind === 'start') {
+        setMode(decision.mode)
+        setPhase('start')
+        return
+      }
+      if (decision.kind === 'resume') {
+        const stored = decision.stored
+        setMode('free')
+        setAttempt(stored.questions)
+        setAnswers(toAnswerMap(stored.answers))
+        setCurrent(stored.current)
+        setRevealed(stored.answers[String(stored.current)] != null)
+        setPhase('running')
+        return
+      }
+      if (decision.stored && decision.stored.status !== 'used') {
+        writeAllowance(store, { ...decision.stored, status: 'used' })
+      }
+      setMode('free')
+      if (decision.stored && decision.stored.questions.length > 0) {
+        setAttempt(decision.stored.questions)
+        setAnswers(toAnswerMap(decision.stored.answers))
+      }
+      setPhase('paywall')
+    })
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    if (phase !== 'running' || revealed) return
     if (secondsLeft <= 0) {
       setTimedOut(true)
       setRevealed(true)
@@ -54,23 +104,42 @@ export default function FreePracticeTest() {
     }
     const id = setTimeout(() => setSecondsLeft(s => s - 1), 1000)
     return () => clearTimeout(id)
-  }, [attempt, secondsLeft, revealed, finished])
+  }, [phase, secondsLeft, revealed])
+
+  function save(status: StoredFreeMock['status'], questions: AttemptQuestion[], nextAnswers: Record<number, Letter>, index: number) {
+    const answers: Record<string, Letter> = {}
+    for (const [key, letter] of Object.entries(nextAnswers)) answers[key] = letter
+    writeAllowance(browserStore(), { v: 1, status, questions, answers, current: index })
+  }
 
   function start() {
-    setAttempt(createMock(PRACTICE_BANK, Math.random))
+    if (mode === 'free') {
+      const existing = readAllowance(browserStore())
+      if (existing?.status === 'used') {
+        if (existing.questions.length > 0) {
+          setAttempt(existing.questions)
+          setAnswers(toAnswerMap(existing.answers))
+        }
+        setPhase('paywall')
+        return
+      }
+    }
+    const paper = createMock(PRACTICE_BANK, Math.random, mode === 'full' ? MOCK_DRAW : FREE_DRAW)
+    setAttempt(paper)
     setAnswers({})
     setCurrent(0)
     setRevealed(false)
-    setFinished(false)
     setTimedOut(false)
     setSecondsLeft(SECONDS_PER_QUESTION)
+    setPhase('running')
+    if (mode === 'free') save('in_progress', paper, {}, 0)
   }
 
-  if (!attempt) return <StartScreen onStart={start} />
-
-  if (finished) {
-    return <Results questions={attempt} answers={answers} onRestart={start} />
-  }
+  if (phase === 'checking') return <CheckingCard />
+  if (phase === 'start') return <StartScreen mode={mode} onStart={start} />
+  if (phase === 'paywall') return <Paywall questions={attempt} answers={answers} />
+  if (phase === 'results' && attempt) return <Results questions={attempt} answers={answers} onRestart={start} />
+  if (phase !== 'running' || !attempt) return <CheckingCard />
 
   const q = attempt[current]
   const total = attempt.length
@@ -81,19 +150,28 @@ export default function FreePracticeTest() {
 
   function choose(letter: Letter) {
     if (revealed) return
-    setAnswers(prev => ({ ...prev, [current]: letter }))
+    const nextAnswers = { ...answers, [current]: letter }
+    setAnswers(nextAnswers)
     setRevealed(true)
+    if (mode === 'free') save('in_progress', attempt!, nextAnswers, current)
   }
 
   function next() {
     if (current === total - 1) {
-      setFinished(true)
+      if (mode === 'free') {
+        save('used', attempt!, answers, total)
+        setPhase('paywall')
+      } else {
+        setPhase('results')
+      }
       return
     }
-    setCurrent(c => c + 1)
+    const index = current + 1
+    setCurrent(index)
     setRevealed(false)
     setTimedOut(false)
     setSecondsLeft(SECONDS_PER_QUESTION)
+    if (mode === 'free') save('in_progress', attempt!, answers, index)
   }
 
   const optionClass = (letter: Letter) => {
@@ -170,8 +248,7 @@ export default function FreePracticeTest() {
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          <button type="button" onClick={start} className="text-sm text-gray-400 hover:text-gray-600">Restart</button>
+        <div className="flex items-center justify-end gap-3 pt-1">
           <button
             type="button"
             onClick={next}
@@ -186,31 +263,127 @@ export default function FreePracticeTest() {
   )
 }
 
-function StartScreen({ onStart }: { onStart: () => void }) {
+function CheckingCard() {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+      <div className="px-4 sm:px-6 py-8">
+        <p className="text-sm font-semibold text-gray-700">Loading your practice test…</p>
+      </div>
+    </div>
+  )
+}
+
+function StartScreen({ mode, onStart }: { mode: Mode; onStart: () => void }) {
+  const draw = mode === 'full' ? MOCK_DRAW : FREE_DRAW
+  const total = mode === 'full' ? MOCK_TOTAL : FREE_TOTAL
   return (
     <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
       <div className="px-4 sm:px-6 py-6 space-y-4">
-        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">Free mock · No sign-up</p>
-        <h2 className="text-xl font-extrabold text-gray-900">64-question learner’s licence mock</h2>
+        <p className="text-xs font-bold uppercase tracking-widest text-brand-700">
+          {mode === 'full' ? 'Full access · Unlimited papers' : 'Free set · No sign-up'}
+        </p>
+        <h2 className="text-xl font-extrabold text-gray-900">
+          {mode === 'full' ? '64-question learner’s licence mock' : '47 free practice questions'}
+        </h2>
         <p className="text-sm text-gray-600 leading-relaxed">
-          Each attempt draws a new paper from {PRACTICE_BANK.length} practice questions and shuffles the options.
-          You have 1 minute for each question. You pass only if you pass every section. An overall percentage is not the pass rule.
+          {mode === 'full'
+            ? `Each paper is drawn from ${PRACTICE_BANK_COUNT} practice questions and the options are shuffled. You have 1 minute for each question. You pass only if you pass every section.`
+            : `One free set, drawn from ${PRACTICE_BANK_COUNT} practice questions, with the options shuffled. You have 1 minute for each question. Once you start, this browser keeps that set: finishing it, or coming back, opens the paid plan instead of a new set.`}
         </p>
         <ul className="space-y-2">
           {SECTION_ORDER.map(section => (
             <li key={section} className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-sm">
               <span className="font-semibold text-gray-800">{SECTION_TITLE[section]}</span>
-              <span className="tabular-nums text-gray-600">{MOCK_DRAW[section]} questions · pass {PASS_MARK[section]}</span>
+              <span className="tabular-nums text-gray-600">
+                {draw[section]} questions{mode === 'full' ? ` · pass ${PASS_MARK[section]}` : ''}
+              </span>
             </li>
           ))}
         </ul>
         <p className="text-xs text-gray-500 leading-relaxed">
-          These are SK Driving practice questions in the style of the test, not the official question bank. {MOCK_TOTAL} questions in total.
+          {mode === 'full'
+            ? `Pass marks are 22/28, 23/28 and 6/8. ${total} questions. Practice material, not the official paper.`
+            : `The full exam-format papers are 64 questions (28, 28 and 8) with pass marks 22, 23 and 6. Those papers, and the rest of the ${PRACTICE_BANK_COUNT}-question bank, are included with full access.`}
         </p>
         <button type="button" onClick={onStart} className="w-full rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white hover:bg-brand-700">
-          Start the mock
+          {mode === 'full' ? 'Start the mock' : 'Start the free questions'}
         </button>
       </div>
+    </div>
+  )
+}
+
+function SectionScoreList({
+  questions, answers, official,
+}: {
+  questions: AttemptQuestion[]
+  answers: Record<number, Letter>
+  official: boolean
+}) {
+  const score = scoreAttempt(questions, answers)
+  return (
+    <ul className="space-y-2">
+      {score.sections.filter(section => section.total > 0).map(section => (
+        <li key={section.section} className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3">
+          <span className="text-sm font-semibold text-gray-800">{section.title}</span>
+          <span className="text-sm font-bold tabular-nums text-right">
+            {official ? (
+              <span className={section.passed ? 'text-green-700' : 'text-red-700'}>{section.passed ? 'Pass' : 'Fail'}</span>
+            ) : null}
+            <span className={official ? 'ml-2 text-gray-900' : 'text-gray-900'}>{section.correct}/{section.total}</span>
+            {official ? <span className="block text-xs font-normal text-gray-500">Need {section.passMark}</span> : null}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Paywall({
+  questions, answers,
+}: {
+  questions: AttemptQuestion[] | null
+  answers: Record<number, Letter>
+}) {
+  const hasScore = !!questions && questions.length > 0
+  const score = hasScore ? scoreAttempt(questions, answers) : null
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall">
+      <div className="bg-gradient-to-br from-brand-800 to-brand-700 text-white px-6 py-8 text-center">
+        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Free questions used</p>
+        {score ? <p className="mt-2 text-5xl font-extrabold tabular-nums">{score.correct}/{score.total}</p> : null}
+        <p className="mt-2 text-sm text-white/90">That was the free set of {FREE_TOTAL} questions.</p>
+      </div>
+      <div className="px-4 sm:px-6 py-5 space-y-3">
+        {hasScore && questions ? (
+          <>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Your score by section</p>
+            <SectionScoreList questions={questions} answers={answers} official={false} />
+          </>
+        ) : null}
+        <p className="text-sm leading-relaxed text-gray-800">
+          The full 64-question exam-format papers (28 rules, 28 signs and 8 controls, pass marks 22, 23 and 6)
+          and the rest of the {PRACTICE_BANK_COUNT}-question bank are on the paid plan.
+          Full access is {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days and also includes the Code 8 and Code 10 timed tests, study notes, PDFs and videos.
+        </p>
+        <OfferLinks />
+      </div>
+    </div>
+  )
+}
+
+function OfferLinks() {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <Link href={PAY_URL} className="rounded-xl bg-brand-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-brand-700 sm:col-span-2">
+        Get full access for {ACCESS_PRICE} →
+      </Link>
+      <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
+        Try each full test once
+      </Link>
+      <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
+        Ask on WhatsApp
+      </a>
     </div>
   )
 }
@@ -239,62 +412,19 @@ function Results({
 
       <div className="px-4 sm:px-6 py-5 space-y-3">
         <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Your score by section</p>
-        <ul className="space-y-2">
-          {score.sections.map(section => (
-            <li key={section.section} className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3">
-              <span className="text-sm font-semibold text-gray-800">{section.title}</span>
-              <span className="text-sm font-bold tabular-nums text-right">
-                <span className={section.passed ? 'text-green-700' : 'text-red-700'}>{section.passed ? 'Pass' : 'Fail'}</span>
-                <span className="ml-2 text-gray-900">{section.correct}/{section.total}</span>
-                <span className="block text-xs font-normal text-gray-500">Need {section.passMark}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <SectionScoreList questions={questions} answers={answers} official />
         <p className="text-xs leading-relaxed text-gray-500">
           On the real light-motor-vehicle learner’s test you must pass every section: at least 22/28 on rules of the road,
           23/28 on road signs and 6/8 on vehicle controls. A high total still fails if one section is short.
           This mock uses those marks. It is practice material, not the official paper.
         </p>
-
-        {score.passed ? (
-          <div className="rounded-xl border-2 border-green-200 bg-green-50 px-4 py-4 space-y-3">
-            <p className="text-base font-bold text-green-900">Well done. You cleared every section.</p>
-            <p className="text-sm leading-relaxed text-green-900">
-              Get full access for {ACCESS_PRICE} ({ACCESS_DURATION_DAYS} days) to unlock the Code 8 and Code 10 timed tests,
-              study notes, PDFs and videos.
-            </p>
-          </div>
-        ) : (
-          <div className="rounded-xl border-2 border-amber-200 bg-amber-50 px-4 py-4 space-y-3">
-            <p className="text-base font-bold text-amber-900">
-              {score.sectionsPassed === 0 ? 'Great start. Every pass begins with a paper like this.' : `Good progress. ${score.sectionsPassed} of 3 sections cleared.`}
-            </p>
-            <p className="text-sm leading-relaxed text-amber-900">
-              Try another paper. The questions and the option order change each time, and the free mock has no limit.
-            </p>
-          </div>
-        )}
-
         <div className="grid gap-2 sm:grid-cols-2">
-          {score.passed ? (
-            <Link href={PAY_URL} className="rounded-xl bg-brand-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-brand-700">
-              Get full access for {ACCESS_PRICE} →
-            </Link>
-          ) : (
-            <button type="button" onClick={onRestart} className="rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700">
-              Try another mock
-            </button>
-          )}
-          {score.passed ? (
-            <button type="button" onClick={onRestart} className="rounded-xl border-2 border-brand-200 px-5 py-3 text-sm font-bold text-brand-700 hover:bg-brand-50">
-              Take another mock
-            </button>
-          ) : (
-            <Link href={PAY_URL} className="rounded-xl border-2 border-brand-200 px-5 py-3 text-center text-sm font-bold text-brand-700 hover:bg-brand-50">
-              Get full access for {ACCESS_PRICE}
-            </Link>
-          )}
+          <button type="button" onClick={onRestart} className="rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700">
+            Try another mock
+          </button>
+          <Link href={PAY_URL} className="rounded-xl border-2 border-brand-200 px-5 py-3 text-center text-sm font-bold text-brand-700 hover:bg-brand-50">
+            Get full access for {ACCESS_PRICE}
+          </Link>
           <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
             Try each full test once
           </Link>

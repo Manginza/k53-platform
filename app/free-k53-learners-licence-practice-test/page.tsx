@@ -14,7 +14,7 @@ export const dynamic = 'force-static'
 
 const TITLE = 'Free K53 Practice Test Online (2026) | SK Driving'
 const DESCRIPTION =
-  "Free K53 learner's licence practice test for South Africa — no sign-up. Practise road signs, rules of the road and vehicle controls in the official 64-question format. Updated for 2026."
+  "Free K53 learner's licence practice for South Africa — no sign-up. One set of 47 questions. Full access adds unlimited 64-question papers."
 
 /** Bump when the question bank or the official figures below are reviewed. */
 const LAST_CHECKED = '7 December 2026'
@@ -47,7 +47,7 @@ const FAQS: Faq[] = [
   {
     question: 'Does it match the real exam?',
     answer:
-      "It uses the same three sections and the same pass marks as the official learner's licence test. The questions are exam-style practice written from the K53 manuals and road traffic law, not the official question bank.",
+      'The free set is 47 questions in the same three sections. Full access adds unlimited 64-question papers marked the official way: 22/28 rules, 23/28 signs and 6/8 controls. The questions are exam-style practice, not the official bank.',
   },
   {
     question: "How many questions are in the real learner's licence test?",
@@ -70,12 +70,12 @@ const FAQS: Faq[] = [
   },
   {
     question: 'How many times can I take it?',
-    answer: 'As many times as you like. This free practice test has no limit. Each attempt draws a new 64-question paper and shuffles the options.',
+    answer: 'The free set is 47 questions, once in this browser. Full access includes a new 64-question paper each time you start.',
   },
   {
     question: 'Will I get the same questions every time?',
     answer:
-      'No. Each attempt draws 28 rules questions, 28 road-sign questions and 8 vehicle-control questions from a larger practice bank, and shuffles the options. The questions-and-answers page stays in a fixed order so you can study it.',
+      'The free set is drawn once from the larger bank and the options are shuffled. It is not replaced with a new set. Full access draws a new 64-question paper each time. The questions-and-answers page stays in a fixed order so you can study it.',
   },
   {
     question: 'Are these the official K53 questions?',
@@ -116,7 +116,7 @@ export default function FreePracticeTestPage() {
       <section className="section-container max-w-3xl -mt-6 sm:-mt-8 pb-10">
         <FreePracticeTest />
         <p className="mt-3 text-center text-xs text-gray-500">
-          {MOCK_TOTAL}-question mock, drawn from {PRACTICE_BANK_COUNT} practice questions · 1 minute per question · pass each section · last checked {LAST_CHECKED}
+          47 free questions, once · full access adds {MOCK_TOTAL}-question papers from {PRACTICE_BANK_COUNT} · 1 minute per question · last checked {LAST_CHECKED}
         </p>
       </section>
 
@@ -125,10 +125,10 @@ export default function FreePracticeTestPage() {
         <section>
           <h2 className="text-xl font-bold text-gray-900 mb-3">What&apos;s in this free practice test</h2>
           <p>
-            Each attempt draws {MOCK_TOTAL} questions in the real split — 28 rules of the road, 28 road signs and 8
-            vehicle controls — from {PRACTICE_BANK_COUNT} practice questions, then shuffles the options. You get the
-            answer and a short reason after each one. At the end you see a pass or fail for every section. You pass
-            the mock only if you pass all three:
+            Without full access you get one set of 47 questions — 21 on rules of the road, 20 on road signs and 6 on
+            vehicle controls — drawn from {PRACTICE_BANK_COUNT} practice questions. The options are shuffled, and you
+            see the answer and a short reason after each one. Full access adds unlimited {MOCK_TOTAL}-question papers
+            in the real split, and you pass one of those only when every section reaches its own mark.
           </p>
           <ul className="mt-3 list-disc space-y-1.5 pl-6">
             <li><strong>Rules of the road</strong> — speed limits, following distance, parking, right of way.</li>
