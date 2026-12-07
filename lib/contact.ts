@@ -29,10 +29,9 @@ export const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`
 /**
  * Checkout line: every "Pay via WhatsApp" / buy-on-WhatsApp link (pricing page,
  * paywall, locked-content screen, footer, contact page, homepage buy button)
- * and, below, checkout support. Its own number (not the main line) since
- * 7 Dec 2026.
+ * and, below, checkout support.
  */
-export const WHATSAPP_CHECKOUT_NUMBER = '27679609012'  // 067 960 9012
+export const WHATSAPP_CHECKOUT_NUMBER = WHATSAPP_MAIN_NUMBER
 export const WHATSAPP_MESSAGE = "I'm interested in buying the course for R99 (special, down from R150)."
 export const WHATSAPP_URL =
   `https://wa.me/${WHATSAPP_CHECKOUT_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`
@@ -100,7 +99,10 @@ export function isLiveTakeoverActive(): boolean {
  * WHATSAPP_NUMBER, which is the sales line: these reach different people and
  * changing one must not silently change the other.
  */
-export const WHATSAPP_QUERIES_NUMBER = WHATSAPP_CHECKOUT_NUMBER  // checkout support
+/** Card payers who cannot get in. Its own line (067 960 9012) since 7 Dec 2026. */
+export const PAID_SUPPORT_NUMBER = '27679609012'
+export const PAID_SUPPORT_DISPLAY_LOCAL = '067 960 9012'
+export const WHATSAPP_QUERIES_NUMBER = PAID_SUPPORT_NUMBER  // checkout support
 export const WHATSAPP_QUERIES_MESSAGE = 'Hi, I have a query about my course payment / checkout.'
 export const WHATSAPP_QUERIES_URL =
   `https://wa.me/${WHATSAPP_QUERIES_NUMBER}?text=${encodeURIComponent(WHATSAPP_QUERIES_MESSAGE)}`
@@ -122,8 +124,8 @@ export const ACCESS_HELP_EMAIL = 'lungi09@gmail.com'
  * are two different jobs, and one must be movable without the other. Same
  * rule as the sales line above.
  */
-export const WHATSAPP_LOGIN_NUMBER = WHATSAPP_MAIN_NUMBER
-export const WHATSAPP_LOGIN_DISPLAY = WHATSAPP_MAIN_DISPLAY_LOCAL
+export const WHATSAPP_LOGIN_NUMBER = PAID_SUPPORT_NUMBER
+export const WHATSAPP_LOGIN_DISPLAY = PAID_SUPPORT_DISPLAY_LOCAL
 export const WHATSAPP_LOGIN_MESSAGE =
   'Hi, I have paid for the K53 course but I cannot log in. Please help me retrieve my login.'
 export const WHATSAPP_LOGIN_URL =
