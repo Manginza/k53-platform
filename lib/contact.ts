@@ -29,9 +29,10 @@ export const WHATSAPP_LINK = `https://wa.me/${WHATSAPP_NUMBER}`
 /**
  * Checkout line: every "Pay via WhatsApp" / buy-on-WhatsApp link (pricing page,
  * paywall, locked-content screen, footer, contact page, homepage buy button)
- * and, below, checkout support.
+ * and, below, checkout support. Its own number (not the main line) since
+ * 7 Dec 2026.
  */
-export const WHATSAPP_CHECKOUT_NUMBER = WHATSAPP_MAIN_NUMBER
+export const WHATSAPP_CHECKOUT_NUMBER = '27679609012'  // 067 960 9012
 export const WHATSAPP_MESSAGE = "I'm interested in buying the course for R99 (special, down from R150)."
 export const WHATSAPP_URL =
   `https://wa.me/${WHATSAPP_CHECKOUT_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`
