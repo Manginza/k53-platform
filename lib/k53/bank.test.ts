@@ -60,6 +60,16 @@ describe('practice bank', () => {
     }
   })
 
+  it('keeps the 21-day licence disc grace period and does not deny it', () => {
+    const grace = PRACTICE_BANK.find(question => question.id === 'legacy-38')
+    expect(grace?.options[grace.answer]).toMatch(/21 days/)
+    const deniesGrace = /no grace period|grace period is (not|a myth|wrong|incorrect)|21[- ]day grace[^.]*\b(myth|wrong|incorrect|does not exist)\b/i
+    for (const question of PRACTICE_BANK) {
+      const blob = `${question.question} ${question.options.A} ${question.options.B} ${question.options.C} ${question.reason}`
+      expect(deniesGrace.test(blob), question.id).toBe(false)
+    }
+  })
+
   it('only references images that exist in /public', () => {
     for (const question of PRACTICE_BANK) {
       if (!question.image) continue

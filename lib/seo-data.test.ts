@@ -44,8 +44,8 @@ describe('free K53 sample questions', () => {
 
   it('keeps the corrected published answers', () => {
     const byId = Object.fromEntries(SAMPLE_SECTIONS.flatMap(s => s.questions.map(q => [q.sourceId, q])))
-    expect(byId[38].answer).toBe('B')
-    expect(byId[38].options.B).toMatch(/12 months/)
+    expect(byId[38].answer).toBe('A')
+    expect(byId[38].options.A).toMatch(/21 days/)
     expect(byId[67].answer).toBe('B')
     expect(byId[67].options.B).toMatch(/\(i\) and \(ii\)/)
     expect(byId[111].answer).toBe('B')
