@@ -19,6 +19,10 @@ export interface QuizQuestion {
   image_ref: string | null
   /** Set by migration 31. Absent or null until then: infer from image_url. */
   section?: 'rules' | 'signs' | 'controls' | null
+  /** Set by migration 33. Null means the question is shared by every code. */
+  vehicle_code?: 'code1' | 'code8' | 'code10' | null
+  /** Shown on the question image. Not stored. */
+  image_alt?: string | null
   explanation?: string | null
   traffic_department_variants?: string[] | null
 }

@@ -20,7 +20,16 @@ const FEATURES = [
   { icon: '🗂️', label: 'Study resources', sub: 'Guides, notes and Code 10, 11 & 14 memo slides' },
 ]
 
-export default function QuizPaywall({ courseId, trialCta = false }: { courseId: number; trialCta?: boolean }) {
+export default function QuizPaywall({
+  courseId,
+  trialCta = false,
+  title = 'Your free preview has ended',
+}: {
+  courseId: number
+  trialCta?: boolean
+  /** Heading. The price and the buy button stay the same. */
+  title?: string
+}) {
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 py-10" data-track-location="paywall">
       <TrackOnView event="paywall_view" params={{ course_id: courseId }} />
@@ -29,7 +38,7 @@ export default function QuizPaywall({ courseId, trialCta = false }: { courseId: 
         {/* Header */}
         <div className="bg-blue-700 text-white px-8 py-6 text-center">
           <div className="text-4xl mb-2">⏱️</div>
-          <h1 className="text-2xl font-extrabold mb-1">Your free preview has ended</h1>
+          <h1 className="text-2xl font-extrabold mb-1">{title}</h1>
           <p className="text-blue-200 text-sm">
             Get full access for{' '}
             <span className="line-through text-blue-300 mr-1">{ACCESS_PRICE_ORIGINAL}</span>

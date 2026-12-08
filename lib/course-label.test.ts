@@ -22,6 +22,8 @@ describe('Code 10, 11 & 14 display label', () => {
     expect(courseCodeLabel('final-k53')).toBeNull()
     expect(displayCourseTitle({ code: 'code10', title: 'Code 10 — Heavy Motor Vehicle' })).toBe(CODE10_TITLE)
     expect(displayCourseTitle({ code: 'code8', title: 'Code 8 — Light Motor Vehicle' })).toBe('Code 8 — Light Motor Vehicle')
+    expect(displayCourseTitle({ code: 'code1', title: 'Motorcycle' })).toBe('Code 1 (Motorcycle)')
+    expect(displayCourseTitle({ code: 'additional-quiz', title: 'Test 5' })).toBe('Additional Quiz')
   })
 
   it('rewrites a stored Code 10 blurb once, and leaves an updated one', () => {
