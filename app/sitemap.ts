@@ -4,6 +4,7 @@ import { PROVINCES } from '@/lib/directory'
 import { FREE_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
 import { GUIDE_LIST } from '@/lib/guides'
 import { publicSelect } from '@/lib/supabase-public'
+import { showInSitemap } from '@/lib/additional-quiz'
 import { absoluteUrl } from '@/lib/site'
 
 // Regenerate daily so new courses appear without a deploy.
@@ -62,8 +63,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // gated). Skipped gracefully if Supabase is unreachable at build time.
   let courseEntries: MetadataRoute.Sitemap = []
   try {
-    const courses = await publicSelect<{ id: number }>('courses', 'select=id&code=not.is.null&order=id', { revalidate: 86400 })
-    courseEntries = (courses ?? []).map(c => ({
+    const courses = await publicSelect<{ id: number; code: string }>('courses', 'select=id,code&code=not.is.null&order=id', { revalidate: 86400 })
+    courseEntries = (courses ?? []).filter(c => showInSitemap(c.code)).map(c => ({
       url: absoluteUrl(`/courses/${c.id}`),
       lastModified: now,
       changeFrequency: 'monthly' as const,

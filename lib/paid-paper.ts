@@ -18,6 +18,7 @@ import { CONTROLS_DIAGRAM } from '@/lib/k53-sample-questions'
 import { CONTROLS_QUESTIONS } from '@/lib/k53/questions/controls'
 import { shuffle, type Rng } from '@/lib/k53/randomise'
 import type { Letter, PracticeQuestion } from '@/lib/k53/types'
+import type { VehicleCode } from '@/lib/additional-quiz'
 import {
   FREE_CONTROL_ID_BASE,
   PAID_DRAW,
@@ -38,6 +39,8 @@ export interface PaidQuestion {
   image_url: string | null
   image_ref?: string | null
   section?: string | null
+  /** NULL or omitted = shared. code1, code8 or code10 = that code's controls. */
+  vehicle_code?: string | null
   course_id?: number
   test_number?: number
   explanation?: string | null
@@ -207,4 +210,40 @@ export function buildPaidPaper(
   ]
   const questions = picked.map(question => shuffleAnswerOptions(question, rng))
   return { questions, controlsTopUp }
+}
+
+function isSharedQuestion(question: PaidQuestion): boolean {
+  return question.vehicle_code == null || question.vehicle_code === ''
+}
+
+/**
+ * One Additional Quiz paper: the shared rules and signs, plus that code's
+ * own controls. Nothing is borrowed from the free bank. A controls row with
+ * no vehicle code is left out, so a missing column cannot mix the codes.
+ */
+export function buildAdditionalPaper(
+  pool: readonly PaidQuestion[],
+  code: VehicleCode,
+  rng: Rng,
+): BuiltPaper {
+  const tagged = pool.map(question => ({ ...question, section: resolvePaidSection(question) }))
+  const rules = dedupe(tagged.filter(question => question.section === 'rules' && isSharedQuestion(question)))
+  const signs = dedupe(tagged.filter(question => question.section === 'signs' && isSharedQuestion(question)))
+  const controls = dedupe(tagged.filter(question => question.section === 'controls' && question.vehicle_code === code))
+
+  const draw = (section: PaidSection, rows: PaidQuestion[]): PaidQuestion[] => {
+    const need = PAID_DRAW[section]
+    if (rows.length < need) throw new PaperShortfallError(section, rows.length, need)
+    return shuffle(rows, rng).slice(0, need)
+  }
+
+  const picked = [
+    ...draw('rules', rules),
+    ...draw('signs', signs),
+    ...draw('controls', controls),
+  ]
+  return {
+    questions: picked.map(question => shuffleAnswerOptions(question, rng)),
+    controlsTopUp: 0,
+  }
 }

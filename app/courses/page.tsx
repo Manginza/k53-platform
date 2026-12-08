@@ -12,6 +12,7 @@ import {
   displayCourseDescription,
   displayCourseTitle,
 } from '@/lib/course-label'
+import { showOnCourseList } from '@/lib/additional-quiz'
 import type { Course } from '@/lib/types'
 
 export const metadata: Metadata = {
@@ -39,7 +40,8 @@ export const revalidate = 3600
 export default async function CoursesPage() {
   // null only when Supabase is unreachable during the build; at runtime a
   // failed read throws and ISR keeps serving the previous good copy.
-  const courses = await publicSelect<Course>('courses', 'select=*&code=not.is.null&order=id', { revalidate })
+  const loaded = await publicSelect<Course>('courses', 'select=*&code=not.is.null&order=id', { revalidate })
+  const courses = loaded?.filter(course => showOnCourseList(course.code)) ?? null
 
   const courseSchema = courses && courses.length > 0 ? {
     '@context': 'https://schema.org',

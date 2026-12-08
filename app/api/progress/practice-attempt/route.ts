@@ -6,7 +6,8 @@ import { loadLearnerProgress } from '@/lib/learner-progress-server'
 import { completeTrial, getTrialSummary, isTrialTest, type TrialSummary } from '@/lib/trial'
 import type { CategoryScore } from '@/lib/learner-progress'
 import { loadQuizQuestions } from '@/lib/quiz-questions'
-import { gradeOfficialSubmission } from '@/lib/practice-result'
+import { additionalQuizAttemptName, isAdditionalQuizCode, vehicleCodeFromTestNumber } from '@/lib/additional-quiz'
+import { gradeAdditionalSubmission, gradeOfficialSubmission } from '@/lib/practice-result'
 import { displayCourseTitle } from '@/lib/course-label'
 import { categoryFor, isOfficialPaper, percentagePoints } from '@/lib/quiz-format'
 import { isFreeControlId } from '@/lib/paid-paper'
@@ -57,8 +58,42 @@ export async function POST(request: NextRequest) {
   let resultPassed = false
   let categories: Record<string, CategoryScore> = {}
   let answerRows: { question_id: number; selected_answer: Option | null; is_correct: boolean }[] = []
+  let testName = `${displayCourseTitle(course)} — Test ${testNumber}`
+  let licenceCode = course.code as string
 
-  if (isOfficialPaper(course.code)) {
+  if (isAdditionalQuizCode(course.code)) {
+    if (!(await hasFullAccess())) {
+      return NextResponse.json({ error: 'Full access is required for the Additional Quiz.' }, { status: 403 })
+    }
+    const vehicleCode = vehicleCodeFromTestNumber(testNumber)
+    if (!vehicleCode || !Number.isInteger(paperSeed)) {
+      return NextResponse.json({ error: 'This exam paper could not be verified. Start the test again.' }, { status: 400 })
+    }
+    const pool = await loadQuizQuestions(supabase, courseId)
+    if (pool.error) {
+      return NextResponse.json({ error: 'This test result could not be verified.' }, { status: 400 })
+    }
+    const graded = gradeAdditionalSubmission({
+      vehicleCode,
+      pool: pool.questions,
+      paperSeed: paperSeed as number,
+      questionIds,
+      answers: answerById,
+    })
+    if (!graded.ok) return NextResponse.json({ error: graded.error }, { status: 400 })
+    score = graded.score
+    total = graded.total
+    percentage = graded.percentage
+    resultPassed = graded.passed
+    categories = graded.categories
+    answerRows = graded.rows.map(row => ({
+      question_id: row.id,
+      selected_answer: row.selected === 'A' || row.selected === 'B' || row.selected === 'C' ? row.selected : null,
+      is_correct: row.isCorrect,
+    }))
+    testName = additionalQuizAttemptName(vehicleCode)
+    licenceCode = vehicleCode
+  } else if (isOfficialPaper(course.code)) {
     if (!Number.isInteger(paperSeed)) {
       return NextResponse.json({ error: 'This exam paper could not be verified. Start the test again.' }, { status: 400 })
     }
@@ -132,8 +167,8 @@ export async function POST(request: NextRequest) {
       course_id: courseId,
       test_number: testNumber,
       submission_key: submissionKey,
-      test_name: `${displayCourseTitle(course)} — Test ${testNumber}`,
-      licence_code: course.code,
+      test_name: testName,
+      licence_code: licenceCode,
       score,
       total_questions: total,
       percentage,

@@ -7,8 +7,15 @@ import { isOfficialPaper, PAID_DRAW, SPLIT_PASS_MARK } from '@/lib/quiz-format'
 import { EACH_ONCE_REGISTER_URL } from '@/lib/contact'
 import { publicSelect } from '@/lib/supabase-public'
 import { QUESTIONS_PATH } from '@/lib/k53-sample-questions'
-import { absoluteUrl, breadcrumbSchema, canonical, jsonLd } from '@/lib/site'
+import { absoluteUrl, breadcrumbSchema, canonical, jsonLd, NOINDEX } from '@/lib/site'
 import { courseCodeLabel, displayCourseDescription, displayCourseTitle } from '@/lib/course-label'
+import {
+  courseOffersAdditionalQuiz,
+  isAdditionalQuizCode,
+  type VehicleCode,
+} from '@/lib/additional-quiz'
+import { loadAdditionalQuizOffer } from '@/lib/additional-quiz-offer'
+import AdditionalQuizCard from '@/components/AdditionalQuizCard'
 import type { Course } from '@/lib/types'
 
 // Course data is public and changes rarely: static HTML, regenerated hourly (ISR).
@@ -53,12 +60,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { course: c, countByTest } = data
   const tests = Object.values(countByTest).filter(n => n > 0).length
   const label = codeLabel(c)
-  const title = label
-    ? `${label} K53 Practice Tests${tests ? ` (${tests} Timed Test${tests === 1 ? '' : 's'})` : ''}`
-    : `${c.title} — K53 Practice Test`
-  const fallback = label
-    ? `${label} K53 learner's licence practice tests in the real test format: road signs, rules of the road and vehicle controls. Start with a free sample.`
-    : `${c.title}: a timed K53 learner's licence practice test covering road signs, rules of the road and vehicle controls.`
+  const paidEntry = c.code === 'code1' || isAdditionalQuizCode(c.code)
+  const title = isAdditionalQuizCode(c.code)
+    ? 'Additional Quiz'
+    : label
+      ? `${label} K53 Practice Tests${tests ? ` (${tests} Timed Test${tests === 1 ? '' : 's'})` : ''}`
+      : `${c.title} — K53 Practice Test`
+  const fallback = paidEntry
+    ? `${displayCourseTitle(c)}: a paid 64-question paper with 28 rules, 28 signs and 8 controls. Full access is required.`
+    : label
+      ? `${label} K53 learner's licence practice tests in the real test format: road signs, rules of the road and vehicle controls. Start with a free sample.`
+      : `${c.title}: a timed K53 learner's licence practice test covering road signs, rules of the road and vehicle controls.`
   const raw = (displayCourseDescription(c.description, c.code) ?? '').trim()
   const description = raw.length >= 70 && raw.length <= 155 ? raw : fallback.length <= 155 ? fallback : `${fallback.slice(0, 152).trimEnd()}…`
   const path = `/courses/${c.id}`
@@ -67,6 +79,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: canonical(path),
     openGraph: { title, description, url: path, type: 'website' },
+    robots: isAdditionalQuizCode(c.code) ? NOINDEX : undefined,
   }
 }
 
@@ -74,6 +87,8 @@ export default async function CoursePage({ params }: Props) {
   const data = await loadCourse(params.id)
   if (!data) notFound()
   const { course: c, countByTest } = data
+  const additionalQuiz = await loadAdditionalQuizOffer(revalidate)
+  const vehicleForThisCourse: VehicleCode | null = courseOffersAdditionalQuiz(c.code) ? c.code : null
 
   const paperQuestions = PAID_DRAW.rules + PAID_DRAW.signs + PAID_DRAW.controls
   const passInfo = `${SPLIT_PASS_MARK.rules}/${PAID_DRAW.rules} rules · ${SPLIT_PASS_MARK.signs}/${PAID_DRAW.signs} signs · ${SPLIT_PASS_MARK.controls}/${PAID_DRAW.controls} controls`
@@ -124,6 +139,8 @@ export default async function CoursePage({ params }: Props) {
       badge:     'K53 Format',
     },
   ]).filter(t => t.count > 0)
+  const paidOnlyPage = c.code === 'code1' || isAdditionalQuizCode(c.code)
+  const listedTests = paidOnlyPage ? [] : tests
   const trialTests = tests.filter(test => TRIAL_TEST_NUMBERS.includes(test.number))
   const listsTestOutsideTrial = tests.some(test => !TRIAL_TEST_NUMBERS.includes(test.number))
 
@@ -170,7 +187,11 @@ export default async function CoursePage({ params }: Props) {
             so the next attempt is a different paper.
           </p>
         )}
-        {isTrialCourse(c.code) ? (
+        {paidOnlyPage ? (
+          <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <strong>Paid quiz.</strong> The Additional Quiz is included with full access. There is no free sample, and signing in does not unlock it.
+          </div>
+        ) : isTrialCourse(c.code) ? (
           <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
             <strong>Each Once Special:</strong> registered learners get a free 2-minute go at{' '}
             {listsTestOutsideTrial ? `Tests ${trialTests.map(test => test.number).join(', ')}` : 'every test below'},
@@ -186,7 +207,7 @@ export default async function CoursePage({ params }: Props) {
         )}
 
         <div className="space-y-3">
-          {tests.map(t => (
+          {listedTests.map(t => (
             <Link
               key={t.number}
               href={t.href}
@@ -212,7 +233,22 @@ export default async function CoursePage({ params }: Props) {
               </div>
             </Link>
           ))}
+          {vehicleForThisCourse && additionalQuiz && (
+            <AdditionalQuizCard
+              href={`/quiz/${additionalQuiz.courseId}?code=${vehicleForThisCourse}`}
+              vehicleCode={vehicleForThisCourse}
+            />
+          )}
         </div>
+        {paidOnlyPage && !additionalQuiz && (
+          <p className="text-sm text-gray-500">The Additional Quiz is not available yet.</p>
+        )}
+        {isAdditionalQuizCode(c.code) && (
+          <p className="text-sm leading-relaxed text-gray-600">
+            Open the Additional Quiz from the Code 8 course, the Code 10, 11 &amp; 14 course, or the Code 1 course.
+            Each code has its own paper. Motorcycle controls are only on the Code 1 paper.
+          </p>
+        )}
       </div>
 
       <p className="mt-6 text-sm text-gray-600 text-center">

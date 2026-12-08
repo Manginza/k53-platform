@@ -655,7 +655,7 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
               {failedImages.has(q.image_url) ? (
                 <div
                   role="img"
-                  aria-label={`Question ${current + 1} image unavailable`}
+                  aria-label={q.image_alt || `Illustration for question ${current + 1} unavailable`}
                   className="flex flex-col items-center justify-center w-64 max-w-full h-32 bg-gray-100 rounded-lg border-2 border-dashed border-gray-300 text-gray-500 text-sm gap-1"
                 >
                   <span className="text-2xl" aria-hidden="true">&#128444;</span>
@@ -665,8 +665,16 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
                 <img
                   key={q.image_url}
                   src={q.image_url}
-                  alt={`Question ${current + 1}`}
-                  className="quiz-image max-h-52 max-w-full object-contain rounded-lg"
+                  alt={q.image_alt || `Illustration for question ${current + 1}`}
+                  className={`quiz-image object-contain rounded-lg ${
+                    q.image_alt
+                      ? `h-auto w-full ${
+                        q.section === 'controls' || (q.image_ref ?? '').startsWith('diagram-')
+                          ? 'max-w-xl'
+                          : 'max-w-[280px] sm:max-w-xs'
+                      }`
+                      : 'max-h-52 max-w-full'
+                  }`}
                   decoding="async"
                   onError={() => setFailedImages(previous => new Set(previous).add(q.image_url!))}
                 />

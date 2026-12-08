@@ -6,8 +6,9 @@
  * options. Pass or fail is the three section marks, never a rounded percentage.
  */
 
+import type { VehicleCode } from '@/lib/additional-quiz'
 import { mulberry32 } from '@/lib/k53/randomise'
-import { buildPaidPaper, isFreeControlId, type PaidQuestion } from '@/lib/paid-paper'
+import { buildAdditionalPaper, buildPaidPaper, isFreeControlId, type PaidQuestion } from '@/lib/paid-paper'
 import {
   categoriesFromSections,
   isOfficialPaper,
@@ -56,6 +57,51 @@ export function gradeOfficialSubmission(input: {
   let built
   try {
     built = buildPaidPaper(input.pool, input.courseCode as 'code8' | 'code10', mulberry32(input.paperSeed))
+  } catch {
+    return { ok: false, error: 'This exam paper could not be built from the question bank.' }
+  }
+  const paper = built.questions
+  const samePaper = input.questionIds.length === paper.length
+    && input.questionIds.every((id, index) => id === paper[index].id)
+  if (!samePaper) {
+    return { ok: false, error: 'This exam paper could not be verified. Start the test again.' }
+  }
+  const sections = scorePaper(paper, input.answers)
+  const rows = paper.map(question => {
+    const selected = input.answers[question.id] ?? null
+    return {
+      id: question.id,
+      selected,
+      isCorrect: selected != null && selected === question.correct_answer,
+      inBank: !isFreeControlId(question.id),
+    }
+  })
+  return {
+    ok: true,
+    score: sections.correct,
+    total: sections.total,
+    percentage: percentagePoints(sections.correct, sections.total),
+    passed: sections.passed,
+    sections,
+    categories: categoriesFromSections(sections),
+    rows,
+  }
+}
+
+/** Grade one Additional Quiz paper. The vehicle code picks the controls set. */
+export function gradeAdditionalSubmission(input: {
+  vehicleCode: VehicleCode
+  pool: readonly PaidQuestion[]
+  paperSeed: number
+  questionIds: number[]
+  answers: Readonly<Record<number, string | undefined>>
+}): GradedPaper | RejectedPaper {
+  if (!Number.isInteger(input.paperSeed) || input.paperSeed < 0) {
+    return { ok: false, error: 'This exam paper could not be verified. Start the test again.' }
+  }
+  let built
+  try {
+    built = buildAdditionalPaper(input.pool, input.vehicleCode, mulberry32(input.paperSeed))
   } catch {
     return { ok: false, error: 'This exam paper could not be built from the question bank.' }
   }

@@ -8,6 +8,13 @@
 
 export const CODE10_COURSE_CODE = 'code10'
 
+export const CODE1_COURSE_CODE = 'code1'
+
+/** Course title for the motorcycle entry. The row may not exist until the seed is run. */
+export const CODE1_TITLE = 'Code 1 (Motorcycle)'
+
+export const ADDITIONAL_QUIZ_TITLE = 'Additional Quiz'
+
 /** Short name: menus, badges, "Code 8 and …" sentences. */
 export const CODE10_LABEL = 'Code 10, 11 & 14'
 
@@ -25,6 +32,8 @@ export function courseCodeLabel(code: string | null | undefined): string | null 
 
 export function displayCourseTitle(course: { code?: string | null; title?: string | null }): string {
   if (course.code === CODE10_COURSE_CODE) return CODE10_TITLE
+  if (course.code === CODE1_COURSE_CODE) return CODE1_TITLE
+  if (course.code === 'additional-quiz') return ADDITIONAL_QUIZ_TITLE
   return course.title?.trim() || 'Practice test'
 }
 
