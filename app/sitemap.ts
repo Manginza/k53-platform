@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { BLOG_POSTS } from '@/lib/blog'
-import { PROVINCES } from '@/lib/directory'
+import { MIN_INDEXABLE, PROVINCES, getCentres, getSchools, inProvince } from '@/lib/directory'
 import { FREE_TEST_URL, QUESTIONS_PATH, QUESTIONS_PDF_PATH } from '@/lib/k53-sample-questions'
 import { GUIDE_LIST } from '@/lib/guides'
 import { publicSelect } from '@/lib/supabase-public'
@@ -46,10 +46,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: p.priority,
   }))
 
-  const provinceEntries: MetadataRoute.Sitemap = PROVINCES.flatMap(p => [
-    { url: absoluteUrl(`/centers/${p.slug}`), lastModified: now, changeFrequency: 'monthly' as const, priority: 0.7 },
-    { url: absoluteUrl(`/driving-schools/${p.slug}`), lastModified: now, changeFrequency: 'monthly' as const, priority: 0.6 },
-  ])
+  // Province directory pages: list only those with enough real entries to be
+  // indexable (the thin ones are noindex, so they must not appear here).
+  // On a Supabase read failure, fall back to the national pages (already in
+  // staticEntries) rather than advertising pages we cannot size.
+  let provinceEntries: MetadataRoute.Sitemap = []
+  try {
+    const [centres, schools] = await Promise.all([getCentres(), getSchools()])
+    provinceEntries = PROVINCES.flatMap(p => {
+      const entries: MetadataRoute.Sitemap = []
+      if ((inProvince(centres, p)?.length ?? 0) >= MIN_INDEXABLE) {
+        entries.push({ url: absoluteUrl(`/centers/${p.slug}`), lastModified: now, changeFrequency: 'monthly', priority: 0.7 })
+      }
+      if ((inProvince(schools, p)?.length ?? 0) >= MIN_INDEXABLE) {
+        entries.push({ url: absoluteUrl(`/driving-schools/${p.slug}`), lastModified: now, changeFrequency: 'monthly', priority: 0.6 })
+      }
+      return entries
+    })
+  } catch {
+    provinceEntries = []
+  }
 
   const blogEntries: MetadataRoute.Sitemap = BLOG_POSTS.map(p => ({
     url: absoluteUrl(`/blog/${p.slug}`),
