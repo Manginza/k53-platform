@@ -16,6 +16,7 @@ import { getAdminUser } from '@/lib/admin'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { grantAccess } from '@/lib/access'
 import { ACCESS_DURATION_DAYS, ACCESS_PRICE_CENTS } from '@/lib/contact'
+import { parseManualSaleCents, type ManualSaleChannel } from '@/lib/manual-sale'
 import { sendGaEvent, purchaseEvent } from '@/lib/ga-server'
 import { gateEmail } from '@/lib/email-gate'
 
@@ -27,12 +28,22 @@ export async function POST(req: NextRequest) {
   let password = ''
   let durationDays = ACCESS_DURATION_DAYS
   let countAsSale = false
+  let saleCents = ACCESS_PRICE_CENTS
+  let saleChannel: ManualSaleChannel = 'whatsapp'
   try {
     const b = await req.json()
     email = (b.email ?? '').toString().trim().toLowerCase()
     password = (b.password ?? '').toString()
     countAsSale = b.countAsSale === true
     if (b.durationDays != null && Number(b.durationDays) > 0) durationDays = Math.floor(Number(b.durationDays))
+    if (b.paidVia === 'eft') saleChannel = 'eft'
+    if (b.amountCents != null) {
+      const parsed = parseManualSaleCents(b.amountCents)
+      if (parsed == null) {
+        return NextResponse.json({ error: 'Enter an amount between R1 and R2,000.' }, { status: 400 })
+      }
+      saleCents = parsed
+    }
   } catch { /* defaults */ }
 
   if (!email) return NextResponse.json({ error: 'Enter the member\'s email.' }, { status: 400 })
@@ -91,15 +102,52 @@ export async function POST(req: NextRequest) {
   // Grant the access window (immediate access). grantAccess now throws
   // on any write/verify failure so we surface the real cause instead of
   // returning `ok:true` on a silently-failed grant.
+  let source = countAsSale ? saleChannel : 'admin'
+  let saleSkipped = false
+  const saleFields = countAsSale
+    ? { amountCents: saleCents, paidVia: saleChannel }
+    : { amountCents: null, paidVia: null }
   try {
-    await grantAccess(target.id, durationDays, 'admin')
+    await grantAccess(target.id, durationDays, source, saleFields)
   } catch (err) {
-    return NextResponse.json(
-      { error: 'Could not save the access grant. Check server logs for details.', detail: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
-    )
+    const detail = err instanceof Error ? err.message : String(err)
+    const missingColumn = /amount_cents|paid_via/.test(detail)
+    // Migration 36 is not applied yet. Still grant access the old way so the
+    // admin form keeps working, and say plainly that the amount was not stored.
+    if (!missingColumn) {
+      return NextResponse.json(
+        { error: 'Could not save the access grant. Check server logs for details.', detail },
+        { status: 500 },
+      )
+    }
+    try {
+      source = 'admin'
+      await grantAccess(target.id, durationDays, 'admin')
+      saleSkipped = countAsSale
+    } catch (retryErr) {
+      const retryDetail = retryErr instanceof Error ? retryErr.message : String(retryErr)
+      return NextResponse.json(
+        { error: 'Could not save the access grant. Check server logs for details.', detail: retryDetail },
+        { status: 500 },
+      )
+    }
   }
   const expires = new Date(Date.now() + durationDays * 24 * 60 * 60 * 1000).toISOString()
+
+  let saleRecorded = false
+  if (countAsSale && !saleSkipped) {
+    const { error: saleError } = await db.from('manual_sales').insert({
+      user_id: target.id,
+      amount_cents: saleCents,
+      channel: saleChannel,
+      granted_by: admin.id,
+    })
+    if (saleError) {
+      console.error('[admin/grant] manual sale was not recorded', saleError.message)
+    } else {
+      saleRecorded = true
+    }
+  }
 
   // A WhatsApp / EFT sale: the admin ticked "this member paid us". Reported to
   // Google Analytics as `whatsapp_purchase`, credited to the visit that
@@ -109,7 +157,7 @@ export async function POST(req: NextRequest) {
     void sendGaEvent({
       event: purchaseEvent({
         transactionId: `wa-${target.id}-${Date.now()}`,
-        valueRand: ACCESS_PRICE_CENTS / 100,
+        valueRand: saleCents / 100,
         days: durationDays,
         via: 'whatsapp',
       }),
@@ -121,6 +169,15 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ok: true,
     created: !!password && !existed,
-    grant: { user_id: target.id, email, expires_at: expires, source: 'admin' },
+    grant: {
+      user_id: target.id,
+      email,
+      expires_at: expires,
+      source,
+      amount_cents: countAsSale ? saleCents : null,
+      paid_via: countAsSale ? saleChannel : null,
+    },
+    saleRecorded,
+    saleSkipped,
   })
 }

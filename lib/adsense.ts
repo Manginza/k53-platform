@@ -27,6 +27,7 @@ export const ADSENSE_EXCLUDED_PREFIXES = [
   '/resources',
   '/trainer',
   '/pricing',
+  '/email',
 ] as const
 
 export function adsenseAllowed(pathname: string): boolean {
