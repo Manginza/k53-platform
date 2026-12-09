@@ -33,6 +33,13 @@ export interface EmailMessage {
   text: string
   /** Optional HTML alternative. */
   html?: string
+  /** Extra headers, such as List-Unsubscribe. Values must not contain newlines. */
+  headers?: Record<string, string>
+  /**
+   * Resend dedupes a repeat of the same key for 24 hours. Use it when a retry
+   * must not deliver a second copy.
+   */
+  idempotencyKey?: string
 }
 
 export function isEmailConfigured(): boolean {
@@ -64,6 +71,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
+        ...(message.idempotencyKey ? { 'Idempotency-Key': message.idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from,
@@ -71,6 +79,7 @@ export async function sendEmail(message: EmailMessage): Promise<EmailResult> {
         subject: message.subject,
         text: message.text,
         ...(message.html ? { html: message.html } : {}),
+        ...(message.headers ? { headers: message.headers } : {}),
       }),
     })
     if (!res.ok) {

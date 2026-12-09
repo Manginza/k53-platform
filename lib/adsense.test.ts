@@ -47,6 +47,7 @@ describe('adsenseAllowed', () => {
       '/resources': ['/resources'],
       '/trainer': ['/trainer', '/trainer/dashboard', '/trainer/register'],
       '/pricing': ['/pricing', '/pricing/checkout'],
+      '/email': ['/email/unsubscribe'],
     }
     expect(Object.keys(samples).sort()).toEqual([...ADSENSE_EXCLUDED_PREFIXES].sort())
     for (const paths of Object.values(samples)) {

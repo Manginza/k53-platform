@@ -11,7 +11,14 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 
-export interface AdminGrant { user_id: string; email: string; expires_at: string | null; source: string }
+export interface AdminGrant {
+  user_id: string
+  email: string
+  expires_at: string | null
+  source: string
+  amount_cents?: number | null
+  paid_via?: string | null
+}
 export interface SignupLink { id: string; token: string; label: string | null; status: string; usedByEmail: string | null; expires_at: string | null }
 export interface PayoutRow {
   id: string; name: string; email: string; code: string
@@ -210,18 +217,38 @@ export default function AdminDashboard({
   // Tick when the member paid us (WhatsApp / EFT): it is then counted as a sale
   // in Google Analytics. Untick for free passes and support fixes.
   const [gSale, setGSale] = useState(true)
+  const [gAmount, setGAmount] = useState('99')
+  const [gChannel, setGChannel] = useState<'whatsapp' | 'eft'>('whatsapp')
   async function grant(e: React.FormEvent) {
     e.preventDefault(); setGBusy(true); setGErr(''); setGOk('')
     try {
       const res = await fetch('/api/admin/grant', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: gEmail, password: gPassword || undefined, durationDays: gDays, countAsSale: gSale }),
+        body: JSON.stringify({
+          email: gEmail,
+          password: gPassword || undefined,
+          durationDays: gDays,
+          countAsSale: gSale,
+          amountCents: gSale ? Math.round(Number(gAmount) * 100) : undefined,
+          paidVia: gSale ? gChannel : undefined,
+        }),
       })
       const body = await res.json(); if (!res.ok) throw new Error(body.error ?? 'Could not grant access.')
       setGrants(g => [body.grant, ...g.filter(x => x.user_id !== body.grant.user_id)])
-      setGOk(body.created
-        ? `Account created and access granted to ${body.grant.email} until ${fmtDate(body.grant.expires_at)}.`
-        : `Access granted to ${body.grant.email} until ${fmtDate(body.grant.expires_at)}.`)
+      const until = fmtDate(body.grant.expires_at)
+      const saleNote = gSale && !body.saleSkipped
+        ? ` Recorded as a ${gChannel === 'eft' ? 'EFT' : 'WhatsApp'} sale of R${gAmount}.`
+        : ''
+      const ledgerNote = !gSale
+        ? ''
+        : body.saleSkipped
+          ? ' Migration 36 is not applied, so the amount was NOT stored. Access was still granted.'
+          : body.saleRecorded === false
+            ? ' The sale ledger was not written. Access was still granted.'
+            : ''
+      setGOk((body.created
+        ? `Account created and access granted to ${body.grant.email} until ${until}.`
+        : `Access granted to ${body.grant.email} until ${until}.`) + saleNote + ledgerNote)
       setGEmail(''); setGPassword('')
     } catch (err) { setGErr(err instanceof Error ? err.message : 'Something went wrong.') } finally { setGBusy(false) }
   }
@@ -616,9 +643,23 @@ export default function AdminDashboard({
           </form>
           <label className="flex items-center gap-2 mt-3 text-sm text-gray-700 select-none">
             <input type="checkbox" checked={gSale} onChange={e => setGSale(e.target.checked)} className="w-4 h-4" />
-            This member paid us (WhatsApp / EFT): count it as a sale in Google Analytics
+            Paid via WhatsApp or EFT — record the amount so it counts as revenue
           </label>
-          <p className="text-xs text-gray-400 mt-1 ml-6">Untick for free passes, trainers and support fixes.</p>
+          {gSale && (
+            <div className="mt-2 ml-6 flex flex-wrap items-center gap-2">
+              <label className="text-sm text-gray-600" htmlFor="grant-amount">Amount received (R)</label>
+              <input id="grant-amount" type="number" min={1} max={2000} step="0.01" required value={gAmount}
+                onChange={e => setGAmount(e.target.value)}
+                className="w-24 border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label className="sr-only" htmlFor="grant-channel">How they paid</label>
+              <select id="grant-channel" value={gChannel} onChange={e => setGChannel(e.target.value === 'eft' ? 'eft' : 'whatsapp')}
+                className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="eft">EFT</option>
+              </select>
+            </div>
+          )}
+          <p className="text-xs text-gray-400 mt-1 ml-6">Untick for free passes, trainers and support fixes. Card payments are recorded automatically.</p>
           {gErr && <p className="text-red-500 text-sm mt-2">{gErr}</p>}
           {gOk && <p className="text-green-600 text-sm mt-2">{gOk}</p>}
         </div>
@@ -630,7 +671,10 @@ export default function AdminDashboard({
                 const expired = g.expires_at && new Date(g.expires_at) <= new Date()
                 return (<tr key={g.user_id}>
                   <td className="px-5 py-3 text-gray-700">{g.email}</td>
-                  <td className="px-5 py-3 text-gray-500">{g.source}</td>
+                  <td className="px-5 py-3 text-gray-500">
+                    {g.source}
+                    {g.amount_cents != null ? <span className="block text-xs text-gray-400">{g.paid_via ?? 'paid'} · R{(g.amount_cents / 100).toFixed(g.amount_cents % 100 === 0 ? 0 : 2)}</span> : null}
+                  </td>
                   <td className="px-5 py-3"><span className={expired ? 'text-gray-400' : 'text-green-700'}>{fmtDate(g.expires_at)}</span></td>
                   <td className="px-5 py-3 text-right"><button onClick={() => revokeGrant(g.user_id)} className="text-xs font-semibold text-red-600 hover:underline">Revoke</button></td>
                 </tr>)

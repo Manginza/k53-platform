@@ -96,6 +96,13 @@ export interface GrantOptions {
    * the admin "set access to N days from today" behaviour.
    */
   extend?: boolean
+  /**
+   * Set only by an admin grant. Undefined leaves the stored amount alone.
+   * Null clears it (a free pass must not keep an old WhatsApp amount).
+   */
+  amountCents?: number | null
+  /** 'whatsapp' | 'eft' | 'card' | null. Undefined leaves the stored value. */
+  paidVia?: string | null
 }
 
 /**
@@ -152,12 +159,25 @@ export async function grantAccess(
     expires = new Date(base + durationDays * 24 * 60 * 60 * 1000).toISOString()
   }
 
+  const row: {
+    user_id: string
+    expires_at: string | null
+    source: string
+    updated_at: string
+    amount_cents?: number | null
+    paid_via?: string | null
+  } = {
+    user_id: userId,
+    expires_at: expires,
+    source,
+    updated_at: new Date().toISOString(),
+  }
+  if (options.amountCents !== undefined) row.amount_cents = options.amountCents
+  if (options.paidVia !== undefined) row.paid_via = options.paidVia
+
   const { error: upsertError } = await admin
     .from('access_grants')
-    .upsert(
-      { user_id: userId, expires_at: expires, source, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id' },
-    )
+    .upsert(row, { onConflict: 'user_id' })
   if (upsertError) {
     console.error('[grantAccess] upsert failed', { userId, source, error: upsertError.message })
     throw new Error(`grantAccess upsert failed: ${upsertError.message}`)

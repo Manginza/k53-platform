@@ -48,6 +48,8 @@ export default async function AdminPage() {
     email: emailById.get(g.user_id) ?? g.user_id,
     expires_at: g.expires_at,
     source: g.source,
+    amount_cents: g.amount_cents ?? null,
+    paid_via: g.paid_via ?? null,
   }))
 
   const linkRows: SignupLink[] = (links ?? []).map(t => ({

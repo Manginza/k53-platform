@@ -83,6 +83,11 @@ export default function PrivacyPolicy() {
           <li>save your quiz progress and show your results;</li>
           <li>know whether you have paid for access, and for how long;</li>
           <li>take card payments and confirm that they succeeded;</li>
+          <li>
+            send one reminder if you start a card checkout and do not finish it. That email is optional:
+            every reminder has an unsubscribe link, and using it stops further reminders. It does not affect
+            your account or a payment receipt.
+          </li>
           <li>read and reply to WhatsApp messages, including the practice-test bot;</li>
           <li>understand how the site is used, fix problems, and keep it reliable;</li>
           <li>show ads, including ads based on your visits when you allow advertising cookies;</li>
