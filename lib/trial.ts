@@ -219,3 +219,24 @@ export async function getTrialSummary(admin: SupabaseClient, userId: string, cou
     nextTest: tests.find(t => !t.done)?.testNumber ?? null,
   }
 }
+
+export type TrialTestResult = TrialSummary['tests'][number]
+
+/** Score rate for a finished attempt. Unanswered time-outs count as zero. */
+export function trialTestRate(test: TrialTestResult): number | null {
+  if (!test.done) return null
+  if (test.score == null || !test.total) return 0
+  return test.score / test.total
+}
+
+/** Finished tests tied for the lowest score. Empty when none are finished. */
+export function weakestTrialTests(tests: readonly TrialTestResult[]): TrialTestResult[] {
+  let worst: number | null = null
+  for (const test of tests) {
+    const rate = trialTestRate(test)
+    if (rate == null) continue
+    if (worst == null || rate < worst) worst = rate
+  }
+  if (worst == null) return []
+  return tests.filter(test => trialTestRate(test) === worst)
+}

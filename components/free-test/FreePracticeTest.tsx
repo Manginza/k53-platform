@@ -13,6 +13,8 @@
  */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import BuyAccessButton from '@/components/BuyAccessButton'
+import TrackOnView from '@/components/TrackOnView'
 import { getAccessStatus } from '@/lib/access-cache'
 import { ACCESS_DURATION_DAYS, ACCESS_PRICE, WHATSAPP_LINK } from '@/lib/contact'
 import { PRACTICE_BANK, PRACTICE_BANK_COUNT } from '@/lib/k53/bank'
@@ -25,7 +27,7 @@ import {
   type StoredFreeMock,
 } from '@/lib/k53/free-allowance'
 import { createMock, type AttemptQuestion } from '@/lib/k53/randomise'
-import { scoreAttempt } from '@/lib/k53/score'
+import { scoreAttempt, weakestSections } from '@/lib/k53/score'
 import {
   FREE_DRAW, FREE_TOTAL, MOCK_DRAW, MOCK_TOTAL, PASS_MARK, SECTION_ORDER, SECTION_TITLE, type Letter,
 } from '@/lib/k53/types'
@@ -33,7 +35,7 @@ import { CONTROLS_DIAGRAM, FULL_TEST_URL } from '@/lib/k53-sample-questions'
 
 const LETTERS: Letter[] = ['A', 'B', 'C']
 const SECONDS_PER_QUESTION = 60
-const PAY_URL = '/pricing'
+const UNLOCK_LABEL = `Unlock explanations and unlimited tests for ${ACCESS_PRICE}`
 
 const KEEP_GOING = [
   'Keep going, you are doing well!',
@@ -314,27 +316,35 @@ function StartScreen({ mode, onStart }: { mode: Mode; onStart: () => void }) {
 }
 
 function SectionScoreList({
-  questions, answers, official,
+  questions, answers, official, markWeakest = false,
 }: {
   questions: AttemptQuestion[]
   answers: Record<number, Letter>
   official: boolean
+  markWeakest?: boolean
 }) {
   const score = scoreAttempt(questions, answers)
+  const weak = new Set((markWeakest ? weakestSections(score) : []).map(section => section.section))
   return (
     <ul className="space-y-2">
-      {score.sections.filter(section => section.total > 0).map(section => (
-        <li key={section.section} className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 px-4 py-3">
-          <span className="text-sm font-semibold text-gray-800">{section.title}</span>
-          <span className="text-sm font-bold tabular-nums text-right">
-            {official ? (
-              <span className={section.passed ? 'text-green-700' : 'text-red-700'}>{section.passed ? 'Pass' : 'Fail'}</span>
-            ) : null}
-            <span className={official ? 'ml-2 text-gray-900' : 'text-gray-900'}>{section.correct}/{section.total}</span>
-            {official ? <span className="block text-xs font-normal text-gray-500">Need {section.passMark}</span> : null}
-          </span>
-        </li>
-      ))}
+      {score.sections.filter(section => section.total > 0).map(section => {
+        const isWeak = weak.has(section.section)
+        return (
+          <li key={section.section} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${isWeak ? 'border-amber-300 bg-amber-50' : 'border-gray-200'}`}>
+            <span className="text-sm font-semibold text-gray-800">
+              {section.title}
+              {isWeak ? <span className="mt-0.5 block text-xs font-bold uppercase tracking-wide text-amber-800">Weakest section</span> : null}
+            </span>
+            <span className="text-sm font-bold tabular-nums text-right">
+              {official ? (
+                <span className={section.passed ? 'text-green-700' : 'text-red-700'}>{section.passed ? 'Pass' : 'Fail'}</span>
+              ) : null}
+              <span className={official ? 'ml-2 text-gray-900' : 'text-gray-900'}>{section.correct}/{section.total}</span>
+              {official ? <span className="block text-xs font-normal text-gray-500">Need {section.passMark}</span> : null}
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -347,24 +357,30 @@ function Paywall({
 }) {
   const hasScore = !!questions && questions.length > 0
   const score = hasScore ? scoreAttempt(questions, answers) : null
+  const weak = score ? weakestSections(score) : []
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall">
+    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall" data-track-location="free_47_results">
+      <TrackOnView event="paywall_view" params={{ surface: 'free_47' }} />
       <div className="bg-gradient-to-br from-brand-800 to-brand-700 text-white px-6 py-8 text-center">
-        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Free questions used</p>
+        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Your free-set score</p>
         {score ? <p className="mt-2 text-5xl font-extrabold tabular-nums">{score.correct}/{score.total}</p> : null}
-        <p className="mt-2 text-sm text-white/90">That was the free set of {FREE_TOTAL} questions.</p>
+        <p className="mt-2 text-sm text-white/90">
+          {weak.length > 0
+            ? `Weakest: ${weak.map(section => section.title).join(' and ')}`
+            : `That was the free set of ${FREE_TOTAL} questions.`}
+        </p>
       </div>
       <div className="px-4 sm:px-6 py-5 space-y-3">
         {hasScore && questions ? (
           <>
             <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Your score by section</p>
-            <SectionScoreList questions={questions} answers={answers} official={false} />
+            <SectionScoreList questions={questions} answers={answers} official={false} markWeakest />
           </>
         ) : null}
         <p className="text-sm leading-relaxed text-gray-800">
-          The full 64-question exam-format papers (28 rules, 28 signs and 8 controls, pass marks 22, 23 and 6)
-          and the rest of the {PRACTICE_BANK_COUNT}-question bank are on the paid plan.
-          Full access is {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days and also includes the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
+          Full explanations for the questions you missed, plus unlimited 64-question papers
+          (28 rules, 28 signs and 8 controls) and the rest of the {PRACTICE_BANK_COUNT}-question bank,
+          are {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days. That also includes the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
         </p>
         <OfferLinks />
       </div>
@@ -375,13 +391,13 @@ function Paywall({
 function OfferLinks() {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
-      <Link href={PAY_URL} className="rounded-xl bg-brand-600 px-5 py-3 text-center text-sm font-bold text-white hover:bg-brand-700 sm:col-span-2">
-        Get full access for {ACCESS_PRICE} →
-      </Link>
+      <div className="sm:col-span-2">
+        <BuyAccessButton label={UNLOCK_LABEL} />
+      </div>
       <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
         Try each full test once
       </Link>
-      <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
+      <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50">
         Ask on WhatsApp
       </a>
     </div>
@@ -422,7 +438,7 @@ function Results({
           <button type="button" onClick={onRestart} className="rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white hover:bg-brand-700">
             Try another mock
           </button>
-          <Link href={PAY_URL} className="rounded-xl border-2 border-brand-200 px-5 py-3 text-center text-sm font-bold text-brand-700 hover:bg-brand-50">
+          <Link href="/pricing" className="rounded-xl border-2 border-brand-200 px-5 py-3 text-center text-sm font-bold text-brand-700 hover:bg-brand-50">
             Get full access for {ACCESS_PRICE}
           </Link>
           <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">

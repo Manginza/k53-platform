@@ -7,15 +7,21 @@
  */
 import Link from 'next/link'
 import BuyAccessButton from '@/components/BuyAccessButton'
+import TrackOnView from '@/components/TrackOnView'
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon'
 import { WHATSAPP_URL, ACCESS_PRICE } from '@/lib/contact'
-import type { TrialSummary } from '@/lib/trial'
+import { trialTestRate, weakestTrialTests, type TrialSummary } from '@/lib/trial'
 
 export default function TrialSummaryCard({ summary }: { summary: TrialSummary }) {
   const { tests, completed, allDone, nextTest, courseId, courseTitle } = summary
   const passed = summary.overallPercentage >= 75
+  const weakest = weakestTrialTests(tests)
+  const weakNumbers = new Set(weakest.map(test => test.testNumber))
+  const unlockLabel = `Unlock explanations and unlimited tests for ${ACCESS_PRICE}`
 
   return (
-    <section className="rounded-2xl border-2 border-blue-200 bg-white shadow-sm overflow-hidden">
+    <section className="rounded-2xl border-2 border-blue-200 bg-white shadow-sm overflow-hidden" data-track-location="each_once_results">
+      <TrackOnView event="paywall_view" params={{ surface: 'each_once_results', course_id: courseId }} />
       <div className="bg-blue-700 px-5 py-4 text-white">
         <div className="text-xs font-bold uppercase tracking-widest text-blue-200">Each Once Special</div>
         <h2 className="text-lg font-extrabold">
@@ -36,20 +42,27 @@ export default function TrialSummaryCard({ summary }: { summary: TrialSummary })
         )}
 
         <ul className="mb-4 divide-y divide-gray-100 rounded-xl border border-gray-100 text-sm">
-          {tests.map(t => (
-            <li key={t.testNumber} className="flex items-center justify-between px-4 py-2.5">
-              <span className="font-medium text-gray-800">Test {t.testNumber}</span>
-              {t.done ? (
-                <span className="text-gray-600">
-                  {t.score != null && t.total ? `${t.score}/${t.total} · ${Math.round((t.score / t.total) * 100)}%` : 'Time ran out'}
+          {tests.map(t => {
+            const rate = trialTestRate(t)
+            const isWeak = weakNumbers.has(t.testNumber)
+            return (
+              <li key={t.testNumber} className={`flex items-center justify-between px-4 py-2.5 ${isWeak ? 'bg-amber-50' : ''}`}>
+                <span className="font-medium text-gray-800">
+                  Test {t.testNumber}
+                  {isWeak ? <span className="mt-0.5 block text-xs font-bold uppercase tracking-wide text-amber-800">Weakest</span> : null}
                 </span>
-              ) : (
-                <Link href={`/quiz/${courseId}?test=${t.testNumber}`} className="font-semibold text-blue-700 hover:underline">
-                  Take it free →
-                </Link>
-              )}
-            </li>
-          ))}
+                {t.done ? (
+                  <span className="text-gray-600">
+                    {rate != null && t.score != null && t.total ? `${t.score}/${t.total} · ${Math.round(rate * 100)}%` : 'Time ran out'}
+                  </span>
+                ) : (
+                  <Link href={`/quiz/${courseId}?test=${t.testNumber}`} className="font-semibold text-blue-700 hover:underline">
+                    Take it free →
+                  </Link>
+                )}
+              </li>
+            )
+          })}
         </ul>
 
         {!allDone && nextTest != null && (
@@ -63,20 +76,19 @@ export default function TrialSummaryCard({ summary }: { summary: TrialSummary })
 
         <div className="rounded-xl bg-blue-50 p-4">
           <p className="mb-3 text-sm text-blue-900">
-            {allDone
-              ? passed
-                ? 'Great work! Keep it sharp until test day — get full access and retake every test as often as you like until you pass.'
-                : 'You are close. Get full access to retake every test as often as you like, with notes and videos, until you pass.'
-              : `Each test is free once. Want unlimited retakes, notes and videos? Get full access for ${ACCESS_PRICE}.`}
+            {weakest.length > 0
+              ? `Spend your next practice on ${weakest.map(test => `Test ${test.testNumber}`).join(' and ')}. Full explanations and unlimited retakes are included.`
+              : 'Full explanations and unlimited retakes are included with full access.'}
           </p>
-          <BuyAccessButton />
+          <BuyAccessButton label={unlockLabel} />
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 block text-center text-sm font-semibold text-green-700 hover:underline"
+            className="mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-gray-600 hover:text-green-700"
           >
-            Or pay {ACCESS_PRICE} via WhatsApp
+            <WhatsAppIcon className="w-4 h-4 text-green-600" />
+            Or pay {ACCESS_PRICE} on WhatsApp
           </a>
         </div>
       </div>

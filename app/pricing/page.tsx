@@ -6,9 +6,10 @@ import TrackOnView from '@/components/TrackOnView'
 import { createClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { accessDurationDaysFor } from '@/lib/entitlement'
+import WhatsAppIcon from '@/components/icons/WhatsAppIcon'
 import {
   WHATSAPP_URL, WHATSAPP_QUERIES_URL, ACCESS_PRICE, ACCESS_PRICE_CENTS, ACCESS_PRICE_ORIGINAL,
-  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS,
+  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS, PAID_SUPPORT_DISPLAY_LOCAL,
 } from '@/lib/contact'
 
 export const metadata: Metadata = {
@@ -62,15 +63,17 @@ async function resolveDurationDays(): Promise<number> {
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams?: { account?: string }
+  searchParams?: { account?: string; cancelled?: string }
 }) {
   const isPrequalified = searchParams?.account === 'prequalified'
+  const cancelled = searchParams?.cancelled === '1'
   const durationDays = await resolveDurationDays()
 
   return (
     <main className="bg-gray-50 min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }} />
       <TrackOnView event="view_item" params={{ item_name: 'full_access', value: ACCESS_PRICE_CENTS / 100, currency: 'ZAR' }} />
+      {cancelled && <TrackOnView event="paywall_view" params={{ surface: 'checkout_cancelled' }} />}
       <div className="bg-blue-700 text-white py-14 px-4 text-center">
         <span className="text-xs font-bold tracking-widest uppercase text-blue-200 block mb-3">SK Driving</span>
         <h1 className="text-3xl sm:text-4xl font-extrabold mb-3 leading-tight">K53 Full Access Pricing</h1>
@@ -80,7 +83,7 @@ export default async function PricingPage({
           <span className="font-extrabold text-white">{ACCESS_PRICE}</span>.
         </p>
         <span className="inline-block mt-3 bg-yellow-300 text-blue-900 text-xs font-extrabold tracking-wide uppercase px-3 py-1 rounded-full">
-          Special · {ACCESS_DISCOUNT_LABEL}
+          {ACCESS_DISCOUNT_LABEL}
         </span>
       </div>
 
@@ -104,8 +107,8 @@ export default async function PricingPage({
               <span className="text-4xl font-extrabold text-blue-700">{ACCESS_PRICE}</span>
               <span className="text-sm text-gray-400 mb-1">/ {durationDays} days</span>
             </div>
-            <p className="text-xs font-semibold text-red-600 mt-1">
-              Limited-time price — down from {ACCESS_PRICE_ORIGINAL}
+            <p className="text-xs text-gray-500 mt-1">
+              Previous price {ACCESS_PRICE_ORIGINAL}. This is the current price.
             </p>
           </div>
 
@@ -117,27 +120,39 @@ export default async function PricingPage({
             ))}
           </ul>
 
-          {/* Primary: pay online with card */}
-          <BuyAccessButton durationDays={durationDays} />
+          {cancelled && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              <p className="font-bold">Payment cancelled</p>
+              <p className="mt-1">You have not been charged. Try the card again, or message us if the page got stuck.</p>
+            </div>
+          )}
 
-          {/* Alternative: WhatsApp */}
-          <div className="flex items-center gap-3 my-4">
-            <span className="flex-1 h-px bg-gray-200" />
-            <span className="text-xs text-gray-400 uppercase tracking-wide">or</span>
-            <span className="flex-1 h-px bg-gray-200" />
-          </div>
+          {/* Primary: pay online with card. After a cancel, this restarts Yoco. */}
+          <BuyAccessButton durationDays={durationDays} label={cancelled ? 'Try card again' : undefined} />
+
           <a
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             data-track-location="pricing"
-            className="flex items-center justify-center gap-2 w-full border-2 border-green-600 text-green-700 font-semibold py-3 rounded-xl hover:bg-green-50 transition-colors"
+            className="mt-3 flex items-center justify-center gap-2 w-full text-sm font-semibold text-gray-600 py-2 hover:text-green-700"
           >
-            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M17.47 14.38c-.3-.15-1.74-.86-2-.95-.27-.1-.47-.15-.66.15-.2.3-.77.95-.94 1.15-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.53.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.66-1.6-.9-2.18-.24-.57-.48-.5-.66-.5l-.57-.01c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.06 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.74-.71 1.98-1.4.24-.68.24-1.27.17-1.4-.07-.13-.27-.2-.57-.35zM12.05 21.5h-.01a9.5 9.5 0 01-4.84-1.33l-.35-.2-3.6.94.96-3.5-.23-.36a9.46 9.46 0 01-1.45-5.05c0-5.24 4.27-9.5 9.52-9.5 2.54 0 4.93.99 6.73 2.79a9.45 9.45 0 012.79 6.72c0 5.24-4.27 9.5-9.52 9.5zm5.55-15.05A11.43 11.43 0 0012.05 3C5.8 3 .72 8.08.72 14.33c0 2 .53 3.96 1.53 5.69L.64 26l6.13-1.61a11.4 11.4 0 005.28 1.34h.01c6.25 0 11.33-5.08 11.33-11.33 0-3.03-1.18-5.87-3.32-8.01z"/>
-            </svg>
-            Pay via WhatsApp instead
+            <WhatsAppIcon className="w-4 h-4 text-green-600" />
+            Or pay {ACCESS_PRICE} on WhatsApp
           </a>
+
+          {cancelled && (
+            <a
+              href={WHATSAPP_QUERIES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-track-location="checkout_cancelled"
+              className="mt-1 flex items-center justify-center gap-2 w-full rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              <WhatsAppIcon className="w-4 h-4 text-green-600" />
+              WhatsApp help · {PAID_SUPPORT_DISPLAY_LOCAL}
+            </a>
+          )}
 
           <div className="flex flex-col gap-1 mt-2">
             <Link href="/login?next=/pricing%3Fpay%3D1" className="block text-center text-blue-700 font-semibold py-2 hover:underline text-sm">
