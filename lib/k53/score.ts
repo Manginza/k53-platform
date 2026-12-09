@@ -60,3 +60,18 @@ export function scoreAttempt(
     sectionsPassed,
   }
 }
+
+/**
+ * Sections tied for the lowest correct-answer rate. A free-set results
+ * screen uses this to name what to study next. Empty when nothing was marked.
+ */
+export function weakestSections(score: AttemptScore): SectionResult[] {
+  let worst: number | null = null
+  for (const section of score.sections) {
+    if (section.total <= 0) continue
+    const rate = section.correct / section.total
+    if (worst == null || rate < worst) worst = rate
+  }
+  if (worst == null) return []
+  return score.sections.filter(section => section.total > 0 && section.correct / section.total === worst)
+}

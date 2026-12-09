@@ -22,6 +22,7 @@ import { getAccessStatus } from '@/lib/access-cache'
 export default function BuyAccessButton({
   className = '',
   durationDays: durationDaysProp,
+  label,
 }: {
   className?: string
   /**
@@ -30,6 +31,8 @@ export default function BuyAccessButton({
    * cannot disagree and nothing shifts after hydration.
    */
   durationDays?: number
+  /** Replaces the default price label. Checkout behaviour stays the same. */
+  label?: string
 }) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -138,10 +141,12 @@ export default function BuyAccessButton({
       <button
         onClick={pay}
         disabled={loading}
-        className="flex items-center justify-center gap-2 w-full bg-blue-700 text-white font-bold py-3.5 rounded-xl hover:bg-blue-800 transition-colors disabled:opacity-60"
+        className="flex items-center justify-center gap-2 w-full bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl hover:bg-blue-800 transition-colors disabled:opacity-60 text-center leading-snug"
       >
         {loading ? (
           'Redirecting to payment…'
+        ) : label ? (
+          label
         ) : (
           <>
             Pay <span className="line-through opacity-70 font-normal">{ACCESS_PRICE_ORIGINAL}</span>

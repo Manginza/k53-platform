@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
     const checkout = await createYocoCheckout({
       amountInCents: ACCESS_PRICE_CENTS,
       successUrl: `${BASE_URL}/subscribe/success`,
-      cancelUrl:  `${BASE_URL}/pricing`,
+      cancelUrl:  `${BASE_URL}/pricing?cancelled=1`,
       failureUrl: `${BASE_URL}/subscribe/failed`,
       metadata: {
         userId: user.id, durationDays: String(durationDays), product: `full-access-${durationDays}day`, ...affiliateMeta,

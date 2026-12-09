@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scoreAttempt } from './score'
+import { scoreAttempt, weakestSections } from './score'
 import { MOCK_DRAW, PASS_MARK, type Letter, type SectionId } from './types'
 
 function paper(): { section: SectionId; answer: Letter }[] {
@@ -76,5 +76,22 @@ describe('scoreAttempt', () => {
     expect(score.correct).toBe(0)
     expect(score.passed).toBe(false)
     expect(score.sections.every(section => section.passed === false)).toBe(true)
+  })
+
+  it('names every section tied for the lowest rate', () => {
+    const questions = paper()
+    const tied = weakestSections(scoreAttempt(questions, answersFor({
+      'rules-of-the-road': 14,
+      'road-signs': 14,
+      'vehicle-controls': 8,
+    })))
+    expect(tied.map(section => section.section).sort()).toEqual(['road-signs', 'rules-of-the-road'])
+
+    const controls = weakestSections(scoreAttempt(questions, answersFor({
+      'rules-of-the-road': 28,
+      'road-signs': 28,
+      'vehicle-controls': 0,
+    })))
+    expect(controls.map(section => section.section)).toEqual(['vehicle-controls'])
   })
 })
