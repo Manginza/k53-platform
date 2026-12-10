@@ -16,7 +16,9 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   keywords: ['K53 questions and answers PDF', 'learners licence questions and answers PDF', 'K53 learners test PDF download'],
-  alternates: canonical(QUESTIONS_PDF_PATH),
+  // The printable page repeats the questions page. Search should keep the
+  // main URL; this page stays linked for people who want to print or save a PDF.
+  alternates: canonical(QUESTIONS_PATH),
   openGraph: { title: TITLE, description: DESCRIPTION, url: QUESTIONS_PDF_PATH, type: 'article' },
 }
 
