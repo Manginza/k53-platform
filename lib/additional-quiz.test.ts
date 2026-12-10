@@ -163,8 +163,12 @@ describe('Additional Quiz gating', () => {
     expect(showOnCourseList('final-k53')).toBe(true)
     expect(showInSitemap('additional-quiz')).toBe(false)
     expect(showInSitemap('code1')).toBe(false)
+    expect(showInSitemap(null)).toBe(false)
+    expect(showInSitemap(undefined)).toBe(false)
+    expect(showInSitemap('')).toBe(false)
     expect(showInSitemap('code8')).toBe(true)
     expect(showInSitemap('code10')).toBe(true)
+    expect(showInSitemap('final-k53')).toBe(true)
     expect(additionalQuizBankReady(null)).toBe(false)
     expect(additionalQuizBankReady([{ section: 'rules', vehicle_code: null }])).toBe(false)
     const ready = [

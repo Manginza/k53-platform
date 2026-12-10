@@ -226,6 +226,40 @@ export function inProvince<T extends { province: string }>(rows: T[] | null, pro
   return rows ? rows.filter(r => r.province === province.name) : null
 }
 
+/**
+ * A province driving-school page needs this many listed schools before it is
+ * indexable and included in the sitemap. Fewer than this (including zero) is
+ * thin: noindex, and left out of the sitemap, until more schools are added.
+ */
+export const MIN_INDEXABLE_SCHOOLS = 2
+
+/**
+ * A province centre page needs this many listed centres before it is
+ * indexable and included in the sitemap.
+ */
+export const MIN_INDEXABLE_CENTRES = 3
+
+/** How many directory rows a province has. null means the read failed. */
+export function provinceListingCount<T extends { province: string }>(
+  rows: T[] | null,
+  province: Province,
+): number | null {
+  const listed = inProvince(rows, province)
+  if (listed === null) return null
+  return listed.length
+}
+
+/**
+ * Whether a province directory page should be indexed and sitemapped.
+ * A failed read (`count === null`, Supabase unreachable at build time) is
+ * not a thin page: the page stays eligible, and the next successful read
+ * applies the threshold. A runtime failure throws instead, so ISR keeps the
+ * last good copy.
+ */
+export function directoryProvinceIndexable(count: number | null, minimum: number): boolean {
+  return count === null || count >= minimum
+}
+
 export function mapsUrl(name: string, place: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${place}`)}`
 }
