@@ -7,7 +7,7 @@
  */
 import Link from 'next/link'
 import CenterFinder from '@/components/CenterFinder'
-import { PROVINCES, mapsUrl, telHref, type Centre, type Province } from '@/lib/directory'
+import { CENTRE_OVERVIEW, PROVINCES, mapsUrl, telHref, type Centre, type Province } from '@/lib/directory'
 import { absoluteUrl, breadcrumbSchema, jsonLd } from '@/lib/site'
 import { GUIDES, NATIS_BOOKING_URL } from '@/lib/guides'
 
@@ -96,6 +96,12 @@ export default function CentresDirectory({
       })),
   }
 
+  // Province-specific stats, computed from the real (already-filtered) rows so
+  // each province page carries unique, factual content rather than boilerplate.
+  const smartHubs = listed.filter(c => c.is_smart_hub).length
+  const withPhone = listed.filter(c => c.phone).length
+  const overview = province ? CENTRE_OVERVIEW[province.slug] : undefined
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema(crumbs)) }} />
@@ -134,6 +140,36 @@ export default function CentresDirectory({
               : <>Enter your suburb, township, or city, or tap <strong>Use my location</strong>, to find the official DLTC closest to you anywhere in South Africa.</>}
           </p>
         </div>
+
+        {/* Province overview — unique, data-derived context per province */}
+        {province && listed.length > 0 && (
+          <section className="mb-10 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm" aria-labelledby="province-overview-heading">
+            <h2 id="province-overview-heading" className="font-bold text-gray-900 mb-4">
+              Learner&apos;s licence testing in {province.name}
+            </h2>
+            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                <dt className="text-xs text-gray-500">Centres listed</dt>
+                <dd className="text-xl font-extrabold text-gray-900 tabular-nums">{listed.length}</dd>
+              </div>
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                <dt className="text-xs text-gray-500">With phone numbers</dt>
+                <dd className="text-xl font-extrabold text-gray-900 tabular-nums">{withPhone}</dd>
+              </div>
+              {smartHubs > 0 && (
+                <div className="rounded-xl bg-indigo-50 border border-indigo-100 p-3">
+                  <dt className="text-xs text-indigo-600">Smart Hubs</dt>
+                  <dd className="text-xl font-extrabold text-indigo-700 tabular-nums">{smartHubs}</dd>
+                </div>
+              )}
+              <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                <dt className="text-xs text-gray-500">Main areas</dt>
+                <dd className="text-sm font-bold text-gray-900 leading-snug mt-0.5">{province.centreTowns}</dd>
+              </div>
+            </dl>
+            {overview && <p className="text-sm text-gray-600 leading-relaxed">{overview}</p>}
+          </section>
+        )}
 
         {/* Search widget (client-side progressive enhancement) */}
         <CenterFinder initialProvince={province?.name ?? ''} />
@@ -222,6 +258,31 @@ export default function CentresDirectory({
           )}
         </section>
 
+        {/* Booking help. The full checklist lives on the national page and the
+            booking guide; province pages get a short summary + link so the nine
+            province pages don't each repeat the same long block. */}
+        {province ? (
+          <section className="mt-12 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm" aria-labelledby="province-booking-heading">
+            <h2 id="province-booking-heading" className="font-bold text-gray-900 mb-2">Booking your test in {province.name}</h2>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              Steps and fees are set by each municipality. In short: book your slot
+              {province.slug === 'gauteng' ? ' online on the NaTIS portal' : ' by phoning or visiting the centre (online booking is not available everywhere)'};
+              bring your ID, two identical ID photos, proof of address and the fee; pass the eye test; then write the
+              64-question K53 test — Road Signs (28), Rules of the Road (28) and Vehicle Controls (8), passing all three sections.
+            </p>
+            <p className="mt-4 text-xs text-gray-500 leading-relaxed">
+              Full details:{' '}
+              <Link href={GUIDES.booking.path} className="font-semibold text-blue-600 hover:underline">how to book</Link>
+              {' · '}
+              <Link href={GUIDES.cost.path} className="font-semibold text-blue-600 hover:underline">cost and fees</Link>
+              {' · '}
+              <Link href={GUIDES.requirements.path} className="font-semibold text-blue-600 hover:underline">documents and requirements</Link>
+              {' · '}
+              <Link href="/centers" className="font-semibold text-blue-600 hover:underline">all provinces</Link>
+            </p>
+          </section>
+        ) : (
+        <>
         {/* Booking checklist */}
         <section className="mt-12 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
           <h2 className="font-bold text-gray-900 mb-4">How to book your learner&apos;s writing centre test</h2>
@@ -274,6 +335,8 @@ export default function CentresDirectory({
             . In other provinces, online booking is not available everywhere, so phone or visit the centre to ask how it takes bookings.
           </p>
         </section>
+        </>
+        )}
 
         {/* Free practice */}
         <section className="mt-6 bg-green-50 border border-green-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center gap-4">

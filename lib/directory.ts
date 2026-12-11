@@ -167,6 +167,61 @@ export const PROVINCES: Province[] = [
   },
 ]
 
+/**
+ * A province directory page is only worth indexing once it lists a few real
+ * entries. Below this, the page is mostly shared template, so we keep it
+ * reachable for users (robots: follow) but out of the index until it fills up.
+ */
+export const MIN_INDEXABLE = 3
+
+/**
+ * Short, genuinely province-specific context shown near the top of each
+ * /centers/<slug> page, so the nine province pages are not near-duplicates of
+ * one another. Facts only: anything uncertain is hedged ("phone the centre").
+ */
+export const CENTRE_OVERVIEW: Record<string, string> = {
+  'gauteng':
+    'Gauteng has more learner’s licence testing centres than any other province, including several Smart Driving Licence Testing Centres. National government asks Gauteng residents to book slots online on the NaTIS portal and pay at the DLTC; a published City of Johannesburg example puts the learner’s fee at about R108.',
+  'western-cape':
+    'Western Cape DLTCs use the computerised learner’s licence test (CLLT), answered on a touch screen rather than on paper. A published City of Cape Town example puts the learner’s fee at about R68. Confirm with your centre whether it books online or in person.',
+  'kwazulu-natal':
+    'KwaZulu-Natal’s centres run from eThekwini (Durban) and Pietermaritzburg to the north coast and inland towns. Booking methods and fees are set by each municipality, so phone the centre below to confirm how it takes bookings and what it charges.',
+  'eastern-cape':
+    'Eastern Cape centres cover Gqeberha (Port Elizabeth), East London, Mthatha and the surrounding districts. Each municipality runs its own booking process and sets its own fee, so call ahead before you travel.',
+  'mpumalanga':
+    'Mpumalanga centres serve Mbombela (Nelspruit), eMalahleni (Witbank), Secunda and nearby towns. Booking is handled by the local municipality, so phone the centre to check availability and the current fee.',
+  'limpopo':
+    'Limpopo centres cover Polokwane, Thohoyandou, Mokopane, Makhado and the surrounding areas. Phone your nearest centre to confirm how it takes bookings and which documents it needs.',
+  'free-state':
+    'Free State centres serve Bloemfontein, Kroonstad, Bethlehem, Harrismith and nearby towns. Booking and fees are set locally, so call the centre before you go.',
+  'north-west':
+    'North West centres serve Mahikeng, Rustenburg and nearby towns. Our list for this province is still growing — phone your local municipality’s licensing department if your town is not shown yet.',
+  'northern-cape':
+    'Northern Cape centres cover Kimberley, Upington, De Aar and the surrounding districts. Distances between towns are large, so phone ahead to confirm the centre’s booking process and opening hours.',
+}
+
+/** As CENTRE_OVERVIEW, for the /driving-schools/<slug> pages. */
+export const SCHOOL_OVERVIEW: Record<string, string> = {
+  'gauteng':
+    'Gauteng driving schools cover Soweto, Tembisa, Johannesburg, Pretoria and Centurion, with Code 8, Code 10 and motorcycle training. Compare a few before you commit, and pay per lesson rather than a large package upfront.',
+  'western-cape':
+    'Western Cape driving schools are concentrated around Cape Town, Mitchells Plain, Bellville and the northern suburbs, covering Code 8 and Code 10. Check that the car is dual-controlled and that the instructor holds a valid PrDP.',
+  'kwazulu-natal':
+    'KwaZulu-Natal driving schools serve Durban, Umlazi, Pinetown and the surrounding areas. Ask about Code 8 and Code 10 availability and whether the school can help with your test-day vehicle.',
+  'eastern-cape':
+    'We are still adding driving schools for the Eastern Cape. In the meantime, use the search above, or ask at your nearest DLTC in Gqeberha, East London or Mthatha for registered instructors.',
+  'mpumalanga':
+    'Our Mpumalanga driving-school list is still growing. Use the search above, or ask at a DLTC in Mbombela (Nelspruit), eMalahleni (Witbank) or Secunda for registered instructors.',
+  'limpopo':
+    'We are still adding driving schools for Limpopo. Use the search above, or ask at your nearest DLTC in Polokwane, Thohoyandou or Mokopane for registered instructors.',
+  'free-state':
+    'We are still adding driving schools for the Free State. Use the search above, or ask at a DLTC in Bloemfontein, Kroonstad or Bethlehem for registered instructors.',
+  'north-west':
+    'We are still adding driving schools for North West. Use the search above, or ask at a DLTC in Mahikeng or Rustenburg for registered instructors.',
+  'northern-cape':
+    'We are still adding driving schools for the Northern Cape. Use the search above, or ask at a DLTC in Kimberley or Upington for registered instructors.',
+}
+
 export function provinceBySlug(slug: string): Province | undefined {
   return PROVINCES.find(p => p.slug === slug)
 }
