@@ -1,3 +1,5 @@
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
+
 /**
  * Who should receive one abandoned-checkout reminder.
  *
@@ -8,6 +10,7 @@
  * checkout in the same 3-day window.
  *
  * This function does not read the database and does not send mail.
+ * PayFast order ids are ignored, so they cannot become reminder emails.
  */
 
 export const ABANDON_MIN_AGE_MS = 60 * 60 * 1000
@@ -120,6 +123,8 @@ export function selectReminderCandidates(input: {
   const latest = new Map<string, CheckoutRow>()
   for (const checkout of input.checkouts) {
     if (!checkout.user_id || !checkout.checkout_id) continue
+    // PayFast orders must not become reminder emails, even if sending is later turned on.
+    if (isPayFastCheckoutId(checkout.checkout_id)) continue
     const current = latest.get(checkout.user_id)
     if (!current || time(checkout.created_at) > time(current.created_at)) {
       latest.set(checkout.user_id, checkout)

@@ -14,6 +14,14 @@ describe('getYocoCheckout id validation', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('does not ask Yoco about a PayFast order id', async () => {
+    vi.stubEnv('YOCO_SECRET_KEY', 'sk_test_dummy')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await getYocoCheckout(`pf_${'a'.repeat(32)}`)).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('looks up a normal checkout id', async () => {
     vi.stubEnv('YOCO_SECRET_KEY', 'sk_test_dummy')
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'ch_abc123', status: 'completed' }) })

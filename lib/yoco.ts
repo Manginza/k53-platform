@@ -9,6 +9,7 @@
  */
 
 import { createHmac, timingSafeEqual } from 'crypto'
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
 
 const YOCO_API = 'https://payments.yoco.com/api'
 
@@ -88,7 +89,9 @@ export async function getYocoCheckout(id: string): Promise<YocoCheckoutDetail | 
   // The id can originate from a request body (confirm / claim). Never let it
   // alter the URL path: a value like "../payments/x" would otherwise make this
   // call another Yoco endpoint with our secret key.
-  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null
+  // PayFast order ids share this column shape but are not Yoco checkouts.
+  // Asking Yoco about them would be a wasted call and must not happen.
+  if (typeof id !== 'string' || isPayFastCheckoutId(id) || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null
 
   const res = await fetch(`${YOCO_API}/checkouts/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
