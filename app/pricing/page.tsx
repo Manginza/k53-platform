@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { canonical, jsonLd } from '@/lib/site'
 import BuyAccessButton from '@/components/BuyAccessButton'
+import PayFastButton from '@/components/PayFastButton'
+import { isPayfastEnabled } from '@/lib/payfast'
 import TrackOnView from '@/components/TrackOnView'
 import { createClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
@@ -63,10 +65,12 @@ async function resolveDurationDays(): Promise<number> {
 export default async function PricingPage({
   searchParams,
 }: {
-  searchParams?: { account?: string; cancelled?: string }
+  searchParams?: { account?: string; cancelled?: string; payfast_cancelled?: string }
 }) {
   const isPrequalified = searchParams?.account === 'prequalified'
   const cancelled = searchParams?.cancelled === '1'
+  const payfastEnabled = isPayfastEnabled()
+  const payfastCancelled = payfastEnabled && searchParams?.payfast_cancelled === '1'
   const durationDays = await resolveDurationDays()
 
   return (
@@ -127,8 +131,16 @@ export default async function PricingPage({
             </div>
           )}
 
+          {payfastCancelled && (
+            <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+              <p className="font-bold">PayFast payment cancelled</p>
+              <p className="mt-1">You have not been charged. You can try PayFast again, or pay by card.</p>
+            </div>
+          )}
+
           {/* Primary: pay online with card. After a cancel, this restarts Yoco. */}
           <BuyAccessButton durationDays={durationDays} label={cancelled ? 'Try card again' : undefined} />
+          {payfastEnabled ? <PayFastButton durationDays={durationDays} /> : null}
 
           <a
             href={WHATSAPP_URL}

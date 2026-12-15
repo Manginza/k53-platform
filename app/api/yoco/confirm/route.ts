@@ -26,6 +26,7 @@ import { recordAffiliateCommission } from '@/lib/affiliate-attribution'
 import {
   appliedCheckoutIds, applyPaidCheckout, checkoutDurationDays, checkoutRejection, legacyCutoff,
 } from '@/lib/payments'
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
 
 export async function POST(req: NextRequest) {
   const supabase = createClient()
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
   try {
     ({ checkoutId } = await req.json())
   } catch { /* body optional */ }
-  if (typeof checkoutId !== 'string') checkoutId = undefined
+  if (typeof checkoutId !== 'string' || isPayFastCheckoutId(checkoutId)) checkoutId = undefined
 
   console.log('[yoco/confirm] called', { userId: user.id, suppliedCheckoutId: Boolean(checkoutId) })
 
@@ -65,7 +66,9 @@ export async function POST(req: NextRequest) {
     }
   }
   const mappedCreatedAt = new Map<string, number>(
-    (sessions ?? []).map(s => [s.checkout_id as string, Date.parse(s.created_at)]),
+    (sessions ?? [])
+      .filter(s => !isPayFastCheckoutId(s.checkout_id as string))
+      .map(s => [s.checkout_id as string, Date.parse(s.created_at)]),
   )
   const candidates = Array.from(mappedCreatedAt.keys())
   if (checkoutId && !candidates.includes(checkoutId)) candidates.unshift(checkoutId)
