@@ -23,6 +23,7 @@ export default function BuyAccessButton({
   className = '',
   durationDays: durationDaysProp,
   label,
+  variant = 'primary',
 }: {
   className?: string
   /**
@@ -33,6 +34,8 @@ export default function BuyAccessButton({
   durationDays?: number
   /** Replaces the default price label. Checkout behaviour stays the same. */
   label?: string
+  /** Secondary keeps the same checkout, with a quieter outline so a retake CTA can lead. */
+  variant?: 'primary' | 'secondary'
 }) {
   const router = useRouter()
   const supabase = useMemo(() => createClient(), [])
@@ -141,7 +144,11 @@ export default function BuyAccessButton({
       <button
         onClick={pay}
         disabled={loading}
-        className="flex items-center justify-center gap-2 w-full bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl hover:bg-blue-800 transition-colors disabled:opacity-60 text-center leading-snug"
+        className={
+          variant === 'secondary'
+            ? 'flex items-center justify-center gap-2 w-full border-2 border-gray-200 bg-white text-gray-800 font-bold py-3 px-4 rounded-xl hover:bg-gray-50 transition-colors disabled:opacity-60 text-center leading-snug'
+            : 'flex items-center justify-center gap-2 w-full bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl hover:bg-blue-800 transition-colors disabled:opacity-60 text-center leading-snug'
+        }
       >
         {loading ? (
           'Redirecting to payment…'

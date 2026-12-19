@@ -6,17 +6,19 @@
  * First paint is a fixed "loading" card, so server and client HTML match.
  * After mount we read /api/me/access (the existing fullAccess gate) and
  * localStorage. Paid visitors (an active access grant, an admin, or a live
- * free-promo window) get unlimited 28/28/8 papers. Everyone else gets one
- * 47-question set; finishing it, or coming back after that, shows the paywall.
- * The Each Once trial is a separate 2-minute sample of the paid course tests
- * and does not unlock these 64-question papers.
+ * free-promo window) get unlimited 28/28/8 papers. Everyone else gets a
+ * 28-question free set. Below 80% they can retake; 80%+ opens the unlock
+ * offer. The Each Once trial is a separate 2-minute sample of the paid
+ * course tests and does not unlock these 64-question papers.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import BuyAccessButton from '@/components/BuyAccessButton'
 import TrackOnView from '@/components/TrackOnView'
 import { getAccessStatus } from '@/lib/access-cache'
-import { ACCESS_DURATION_DAYS, ACCESS_PRICE, WHATSAPP_LINK } from '@/lib/contact'
+import {
+  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, WHATSAPP_LINK,
+} from '@/lib/contact'
 import { PRACTICE_BANK, PRACTICE_BANK_COUNT } from '@/lib/k53/bank'
 import {
   browserStore,
@@ -27,15 +29,23 @@ import {
   type StoredFreeMock,
 } from '@/lib/k53/free-allowance'
 import { createMock, type AttemptQuestion } from '@/lib/k53/randomise'
-import { scoreAttempt, weakestSections } from '@/lib/k53/score'
+import { freeSetReady, freeSetShortfall, scoreAttempt, weakestSections } from '@/lib/k53/score'
 import {
-  FREE_DRAW, FREE_TOTAL, MOCK_DRAW, MOCK_TOTAL, PASS_MARK, SECTION_ORDER, SECTION_TITLE, type Letter,
+  FREE_DRAW, FREE_PASS_MARK, FREE_PASS_PERCENT, FREE_TOTAL, MOCK_DRAW, MOCK_TOTAL, PASS_MARK,
+  SECTION_ORDER, SECTION_TITLE, type Letter,
 } from '@/lib/k53/types'
 import { CONTROLS_DIAGRAM, FULL_TEST_URL } from '@/lib/k53-sample-questions'
 
 const LETTERS: Letter[] = ['A', 'B', 'C']
 const SECONDS_PER_QUESTION = 60
-const UNLOCK_LABEL = `Unlock explanations and unlimited tests for ${ACCESS_PRICE}`
+const UNLOCK_LABEL = `Unlock unlimited tests for ${ACCESS_PRICE}`
+
+function formatTimer(seconds: number): string {
+  const safe = Math.max(seconds, 0)
+  const minutes = Math.floor(safe / 60)
+  const rest = safe % 60
+  return `${minutes}:${String(rest).padStart(2, '0')}`
+}
 
 const KEEP_GOING = [
   'Keep going, you are doing well!',
@@ -50,7 +60,7 @@ const AFTER_MISS = [
   'Shake it off and keep going!',
 ]
 
-type Phase = 'checking' | 'start' | 'running' | 'paywall' | 'results'
+type Phase = 'checking' | 'start' | 'running' | 'retry' | 'unlock' | 'results'
 type Mode = 'full' | 'free'
 
 export default function FreePracticeTest() {
@@ -62,6 +72,12 @@ export default function FreePracticeTest() {
   const [revealed, setRevealed] = useState(false)
   const [secondsLeft, setSecondsLeft] = useState(SECONDS_PER_QUESTION)
   const [timedOut, setTimedOut] = useState(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (phase === 'checking' || phase === 'start') return
+    cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [phase])
 
   useEffect(() => {
     let cancelled = false
@@ -84,15 +100,15 @@ export default function FreePracticeTest() {
         setPhase('running')
         return
       }
-      if (decision.stored && decision.stored.status !== 'used') {
-        writeAllowance(store, { ...decision.stored, status: 'used' })
+      const stored = decision.stored
+      if (stored.status !== 'used') {
+        writeAllowance(store, { ...stored, status: 'used' })
       }
       setMode('free')
-      if (decision.stored && decision.stored.questions.length > 0) {
-        setAttempt(decision.stored.questions)
-        setAnswers(toAnswerMap(decision.stored.answers))
-      }
-      setPhase('paywall')
+      setAttempt(stored.questions)
+      setAnswers(toAnswerMap(stored.answers))
+      const score = scoreAttempt(stored.questions, toAnswerMap(stored.answers))
+      setPhase(freeSetReady(score.correct, score.total) ? 'unlock' : 'retry')
     })
     return () => { cancelled = true }
   }, [])
@@ -109,23 +125,12 @@ export default function FreePracticeTest() {
   }, [phase, secondsLeft, revealed])
 
   function save(status: StoredFreeMock['status'], questions: AttemptQuestion[], nextAnswers: Record<number, Letter>, index: number) {
-    const answers: Record<string, Letter> = {}
-    for (const [key, letter] of Object.entries(nextAnswers)) answers[key] = letter
-    writeAllowance(browserStore(), { v: 1, status, questions, answers, current: index })
+    const storedAnswers: Record<string, Letter> = {}
+    for (const [key, letter] of Object.entries(nextAnswers)) storedAnswers[key] = letter
+    writeAllowance(browserStore(), { v: 1, status, questions, answers: storedAnswers, current: index })
   }
 
-  function start() {
-    if (mode === 'free') {
-      const existing = readAllowance(browserStore())
-      if (existing?.status === 'used') {
-        if (existing.questions.length > 0) {
-          setAttempt(existing.questions)
-          setAnswers(toAnswerMap(existing.answers))
-        }
-        setPhase('paywall')
-        return
-      }
-    }
+  function startPaper() {
     const paper = createMock(PRACTICE_BANK, Math.random, mode === 'full' ? MOCK_DRAW : FREE_DRAW)
     setAttempt(paper)
     setAnswers({})
@@ -138,9 +143,28 @@ export default function FreePracticeTest() {
   }
 
   if (phase === 'checking') return <CheckingCard />
-  if (phase === 'start') return <StartScreen mode={mode} onStart={start} />
-  if (phase === 'paywall') return <Paywall questions={attempt} answers={answers} />
-  if (phase === 'results' && attempt) return <Results questions={attempt} answers={answers} onRestart={start} />
+  if (phase === 'start') return <StartScreen mode={mode} onStart={startPaper} />
+  if (phase === 'retry') {
+    return (
+      <div ref={cardRef} className="scroll-mt-24">
+        <RetryResults questions={attempt} answers={answers} onRetake={startPaper} />
+      </div>
+    )
+  }
+  if (phase === 'unlock') {
+    return (
+      <div ref={cardRef} className="scroll-mt-24">
+        <UnlockOffer questions={attempt} answers={answers} onRetake={startPaper} />
+      </div>
+    )
+  }
+  if (phase === 'results' && attempt) {
+    return (
+      <div ref={cardRef} className="scroll-mt-24">
+        <Results questions={attempt} answers={answers} onRestart={startPaper} />
+      </div>
+    )
+  }
   if (phase !== 'running' || !attempt) return <CheckingCard />
 
   const q = attempt[current]
@@ -162,7 +186,8 @@ export default function FreePracticeTest() {
     if (current === total - 1) {
       if (mode === 'free') {
         save('used', attempt!, answers, total)
-        setPhase('paywall')
+        const score = scoreAttempt(attempt!, answers)
+        setPhase(freeSetReady(score.correct, score.total) ? 'unlock' : 'retry')
       } else {
         setPhase('results')
       }
@@ -185,7 +210,7 @@ export default function FreePracticeTest() {
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+    <div ref={cardRef} className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden">
       <div className="border-b border-gray-100 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
         <span className="text-xs font-bold uppercase tracking-widest text-brand-700">
           {q.sectionTitle} <span className="text-gray-400">· Section {sectionIndex + 1} of {SECTION_ORDER.length}</span>
@@ -200,7 +225,7 @@ export default function FreePracticeTest() {
           className={`text-sm font-bold tabular-nums ${revealed ? 'text-gray-400' : secondsLeft <= 10 ? 'text-red-600' : 'text-gray-700'}`}
           aria-live={secondsLeft <= 10 && !revealed ? 'polite' : 'off'}
         >
-          ⏱ 0:{String(Math.max(secondsLeft, 0)).padStart(2, '0')}
+          ⏱ {formatTimer(secondsLeft)}
         </span>
       </div>
       <div className="h-1.5 bg-gray-100">
@@ -285,18 +310,18 @@ function StartScreen({ mode, onStart }: { mode: Mode; onStart: () => void }) {
           {mode === 'full' ? 'Full access · Unlimited papers' : 'Free set · No sign-up'}
         </p>
         <h2 className="text-xl font-extrabold text-gray-900">
-          {mode === 'full' ? '64-question learner’s licence mock' : '47 free practice questions'}
+          {mode === 'full' ? '64-question learner’s licence mock' : `${FREE_TOTAL} free practice questions`}
         </h2>
         <p className="text-sm text-gray-600 leading-relaxed">
           {mode === 'full'
             ? `Each paper is drawn from ${PRACTICE_BANK_COUNT} practice questions and the options are shuffled. You have 1 minute for each question. You pass only if you pass every section.`
-            : `One free set, drawn from ${PRACTICE_BANK_COUNT} practice questions, with the options shuffled. You have 1 minute for each question. Once you start, this browser keeps that set: finishing it, or coming back, opens the paid plan instead of a new set.`}
+            : `${FREE_TOTAL} free questions, drawn from ${PRACTICE_BANK_COUNT} practice questions, with the options shuffled. You have 1 minute for each question. Score ${FREE_PASS_PERCENT}% (${FREE_PASS_MARK}/${FREE_TOTAL}) and you are ready for the next step. Below that, you can retake this free test as often as you like.`}
         </p>
         <ul className="space-y-2">
           {SECTION_ORDER.map(section => (
             <li key={section} className="flex items-center justify-between rounded-xl border border-gray-200 px-4 py-3 text-sm">
               <span className="font-semibold text-gray-800">{SECTION_TITLE[section]}</span>
-              <span className="tabular-nums text-gray-600">
+              <span className="shrink-0 whitespace-nowrap tabular-nums text-gray-600">
                 {draw[section]} questions{mode === 'full' ? ` · pass ${PASS_MARK[section]}` : ''}
               </span>
             </li>
@@ -349,24 +374,26 @@ function SectionScoreList({
   )
 }
 
-function Paywall({
-  questions, answers,
+function RetryResults({
+  questions, answers, onRetake,
 }: {
   questions: AttemptQuestion[] | null
   answers: Record<number, Letter>
+  onRetake: () => void
 }) {
   const hasScore = !!questions && questions.length > 0
   const score = hasScore ? scoreAttempt(questions, answers) : null
   const weak = score ? weakestSections(score) : []
+  const shortfall = score ? freeSetShortfall(score.correct, score.total) : FREE_PASS_MARK
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall" data-track-location="free_47_results">
-      <TrackOnView event="paywall_view" params={{ surface: 'free_47' }} />
+    <div className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-retry" data-track-location="free_28_retry">
+      <TrackOnView event="paywall_view" params={{ surface: 'free_28_retry' }} />
       <div className="bg-gradient-to-br from-brand-800 to-brand-700 text-white px-6 py-8 text-center">
-        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Your free-set score</p>
+        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Keep practising</p>
         {score ? <p className="mt-2 text-5xl font-extrabold tabular-nums">{score.correct}/{score.total}</p> : null}
         <p className="mt-2 text-sm text-white/90">
-          {weak.length > 0
-            ? `Weakest: ${weak.map(section => section.title).join(' and ')}`
+          {score
+            ? `You are ${shortfall} question${shortfall === 1 ? '' : 's'} away from ${FREE_PASS_PERCENT}% (${FREE_PASS_MARK}/${FREE_TOTAL}).`
             : `That was the free set of ${FREE_TOTAL} questions.`}
         </p>
       </div>
@@ -378,28 +405,114 @@ function Paywall({
           </>
         ) : null}
         <p className="text-sm leading-relaxed text-gray-800">
-          Full explanations for the questions you missed, plus unlimited 64-question papers
-          (28 rules, 28 signs and 8 controls) and the rest of the {PRACTICE_BANK_COUNT}-question bank,
-          are {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days. That also includes the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
+          You are closer than it feels. Keep going with another free {FREE_TOTAL}-question set, look at
+          {weak.length > 0 ? ` ${weak.map(section => section.title).join(' and ')}` : ' the sections that felt hardest'},
+          and retake until you reach {FREE_PASS_PERCENT}%. This practice test stays free.
         </p>
-        <OfferLinks />
+        <button
+          type="button"
+          onClick={onRetake}
+          data-track="cta_click"
+          data-track-location="free_28_retry"
+          className="w-full rounded-xl bg-brand-600 px-6 py-3 text-sm font-bold text-white hover:bg-brand-700"
+        >
+          Retake the {FREE_TOTAL} free questions
+        </button>
+        <p className="text-xs leading-relaxed text-gray-500">
+          Want the full course now? Unlock unlimited {MOCK_TOTAL}-question papers and the rest of the {PRACTICE_BANK_COUNT}-question
+          bank for {ACCESS_PRICE} ({ACCESS_DURATION_DAYS} days). That also includes the Code 8 and Code 10, 11 &amp; 14 timed tests,
+          study notes, PDFs and videos.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <BuyAccessButton variant="secondary" label={`Unlock full access for ${ACCESS_PRICE}`} />
+          </div>
+          <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
+            Try each full test once
+          </Link>
+          <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50">
+            Ask on WhatsApp
+          </a>
+        </div>
       </div>
     </div>
   )
 }
 
-function OfferLinks() {
+function UnlockOffer({
+  questions, answers, onRetake,
+}: {
+  questions: AttemptQuestion[] | null
+  answers: Record<number, Letter>
+  onRetake: () => void
+}) {
+  const hasScore = !!questions && questions.length > 0
+  const score = hasScore ? scoreAttempt(questions, answers) : null
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      <div className="sm:col-span-2">
-        <BuyAccessButton label={UNLOCK_LABEL} />
+    <div className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall" data-track-location="free_28_unlock">
+      <TrackOnView event="paywall_view" params={{ surface: 'free_28_unlock' }} />
+      <div className="bg-gradient-to-br from-green-700 to-green-600 text-white px-6 py-8 text-center">
+        <p className="text-sm font-semibold text-accent-400 uppercase tracking-widest">Ready for the next step</p>
+        {score ? <p className="mt-2 text-5xl font-extrabold tabular-nums">{score.correct}/{score.total}</p> : null}
+        <p className="mt-2 text-sm text-white/90">
+          {score
+            ? `You scored ${FREE_PASS_PERCENT}% or higher. Well done — you are ready to unlock the full course.`
+            : `You reached ${FREE_PASS_PERCENT}% on the free set.`}
+        </p>
       </div>
-      <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
-        Try each full test once
-      </Link>
-      <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50">
-        Ask on WhatsApp
-      </a>
+      <div className="px-4 sm:px-6 py-5 space-y-3">
+        {hasScore && questions ? (
+          <>
+            <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Your score by section</p>
+            <SectionScoreList questions={questions} answers={answers} official={false} markWeakest />
+          </>
+        ) : null}
+        <p className="text-sm leading-relaxed text-gray-800">
+          Congratulations. You have shown you can handle this free practice test. The next step is full access:
+          unlimited {MOCK_TOTAL}-question papers (28 rules, 28 signs and 8 controls) and the rest of the {PRACTICE_BANK_COUNT}-question
+          bank, plus the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
+        </p>
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4">
+          <p className="text-xs font-bold uppercase tracking-widest text-brand-700">{ACCESS_DISCOUNT_LABEL} when you unlock today</p>
+          <dl className="mt-3 space-y-1.5 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-gray-600">Regular price</dt>
+              <dd className="font-semibold tabular-nums text-gray-500 line-through">{ACCESS_PRICE_ORIGINAL}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-gray-600">Your discount</dt>
+              <dd className="font-semibold tabular-nums text-green-700">R51</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 border-t border-brand-200 pt-2">
+              <dt className="font-bold text-gray-900">Unlock full access</dt>
+              <dd className="text-lg font-extrabold tabular-nums text-brand-800">{ACCESS_PRICE}</dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-xs text-gray-600">
+            {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days of full access. Checkout uses the same card payment as the pricing page.
+          </p>
+        </div>
+        <div data-track="cta_click" data-track-location="free_28_unlock">
+          <BuyAccessButton label={UNLOCK_LABEL} />
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
+            Try each full test once
+          </Link>
+          <a href={WHATSAPP_LINK} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-semibold text-gray-600 hover:bg-gray-50">
+            Ask on WhatsApp
+          </a>
+        </div>
+        <button
+          type="button"
+          onClick={onRetake}
+          data-track="cta_click"
+          data-track-location="free_28_unlock_retake"
+          className="w-full text-center text-sm font-semibold text-gray-500 hover:text-gray-800"
+        >
+          Practise the {FREE_TOTAL} free questions again
+        </button>
+      </div>
     </div>
   )
 }

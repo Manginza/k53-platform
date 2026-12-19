@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { scoreAttempt, weakestSections } from './score'
-import { MOCK_DRAW, PASS_MARK, type Letter, type SectionId } from './types'
+import { freeSetReady, freeSetShortfall, scoreAttempt, weakestSections } from './score'
+import { FREE_PASS_MARK, FREE_TOTAL, MOCK_DRAW, PASS_MARK, type Letter, type SectionId } from './types'
 
 function paper(): { section: SectionId; answer: Letter }[] {
   const rows: { section: SectionId; answer: Letter }[] = []
@@ -93,5 +93,17 @@ describe('scoreAttempt', () => {
       'vehicle-controls': 0,
     })))
     expect(controls.map(section => section.section)).toEqual(['vehicle-controls'])
+  })
+})
+
+describe('free set unlock mark', () => {
+  it('treats 23/28 as 80%+ and 22/28 as still short', () => {
+    expect(FREE_TOTAL).toBe(28)
+    expect(FREE_PASS_MARK).toBe(23)
+    expect(freeSetReady(22)).toBe(false)
+    expect(freeSetReady(23)).toBe(true)
+    expect(freeSetReady(28)).toBe(true)
+    expect(freeSetShortfall(20)).toBe(3)
+    expect(freeSetShortfall(23)).toBe(0)
   })
 })

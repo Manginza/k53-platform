@@ -71,7 +71,7 @@ export function shuffleOptions(
 
 /**
  * Draw one paper. Defaults to the full 28/28/8 mock. Pass FREE_DRAW for the
- * one-time 47-question set. Options are shuffled either way.
+ * 28-question free set. Options are shuffled either way.
  */
 export function createMock(
   bank: readonly PracticeQuestion[],
