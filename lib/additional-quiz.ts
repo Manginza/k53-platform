@@ -86,9 +86,10 @@ export function showOnCourseList(code: string | null | undefined): boolean {
 }
 
 /**
- * Course pages that belong in the sitemap. The Additional Quiz bank and the
- * Code 1 page are paid-only, so they stay out. Code 1 is still linked from
- * the courses page.
+ * Course pages that belong in the sitemap and in Google's index. The
+ * Additional Quiz bank, the paid Code 1 page, and a legacy row with no code
+ * stay out. Code 1 is still linked from the courses page. Page metadata uses
+ * the same gate.
  */
 export function showInSitemap(code: string | null | undefined): boolean {
   return showOnCourseList(code) && code !== 'code1'

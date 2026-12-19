@@ -12,6 +12,7 @@ import { courseCodeLabel, displayCourseDescription, displayCourseTitle } from '@
 import {
   courseOffersAdditionalQuiz,
   isAdditionalQuizCode,
+  showInSitemap,
   type VehicleCode,
 } from '@/lib/additional-quiz'
 import { loadAdditionalQuizOffer } from '@/lib/additional-quiz-offer'
@@ -79,7 +80,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: canonical(path),
     openGraph: { title, description, url: path, type: 'website' },
-    robots: isAdditionalQuizCode(c.code) ? NOINDEX : undefined,
+    // Same gate as app/sitemap.ts. Paid Code 1, the Additional Quiz bank, and
+    // a legacy row with no code stay out of Google.
+    robots: showInSitemap(c.code) ? undefined : NOINDEX,
   }
 }
 
