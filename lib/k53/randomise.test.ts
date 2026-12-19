@@ -20,14 +20,14 @@ describe('createMock', () => {
     ])
   })
 
-  it('draws the free 21 / 20 / 6 set from the same bank', () => {
+  it('draws the free 12 / 12 / 4 set from the same bank', () => {
     const paper = createMock(PRACTICE_BANK, mulberry32(3), FREE_DRAW)
     expect(paper).toHaveLength(FREE_TOTAL)
-    expect(FREE_TOTAL).toBe(47)
-    expect(paper.filter(q => q.section === 'rules-of-the-road')).toHaveLength(21)
-    expect(paper.filter(q => q.section === 'road-signs')).toHaveLength(20)
-    expect(paper.filter(q => q.section === 'vehicle-controls')).toHaveLength(6)
-    expect(new Set(paper.map(q => q.id)).size).toBe(47)
+    expect(FREE_TOTAL).toBe(28)
+    expect(paper.filter(q => q.section === 'rules-of-the-road')).toHaveLength(12)
+    expect(paper.filter(q => q.section === 'road-signs')).toHaveLength(12)
+    expect(paper.filter(q => q.section === 'vehicle-controls')).toHaveLength(4)
+    expect(new Set(paper.map(q => q.id)).size).toBe(28)
   })
 
   it('is stable for a seed and changes when the seed changes', () => {

@@ -1,9 +1,13 @@
 /**
- * The one free 47-question set, remembered in localStorage.
+ * The free 28-question practice set, remembered in localStorage.
  *
  * There is no account field for this, and this file does not write to
  * Supabase. A paid visitor (fullAccess) is not blocked by a stored free set.
  * Reading storage happens after mount, never during render.
+ *
+ * A finished set stays on the results screen: below 80% the learner can
+ * retake, and 80%+ opens the unlock offer. Starting a retake replaces the
+ * stored set with a new 28-question paper.
  */
 import type { AttemptQuestion } from './randomise'
 import { FREE_TOTAL } from './types'
@@ -28,7 +32,7 @@ export interface AllowanceStore {
 export type FreeGate =
   | { kind: 'start'; mode: 'full' | 'free' }
   | { kind: 'resume'; stored: StoredFreeMock }
-  | { kind: 'paywall'; stored: StoredFreeMock | null }
+  | { kind: 'results'; stored: StoredFreeMock }
 
 const LETTERS = new Set<Letter>(['A', 'B', 'C'])
 const SECTIONS = new Set<SectionId>(['rules-of-the-road', 'road-signs', 'vehicle-controls'])
@@ -73,14 +77,11 @@ export function parseStoredFreeMock(raw: string | null): StoredFreeMock | null {
     if (!data || data.v !== 1) return null
     if (data.status !== 'in_progress' && data.status !== 'used') return null
     if (!Array.isArray(data.questions) || typeof data.current !== 'number') return null
-    if (data.status === 'in_progress') {
-      if (data.questions.length !== FREE_TOTAL) return null
-      if (!data.questions.every(isQuestion)) return null
-      if (data.current < 0 || data.current > data.questions.length) return null
-    }
-    if (data.status === 'used' && data.questions.length > 0 && !data.questions.every(isQuestion)) {
-      return { v: 1, status: 'used', questions: [], answers: {}, current: 0 }
-    }
+    // A previous 47-question set, or any other length, is stale. Start the
+    // current 28-question free test instead of scoring an old paper.
+    if (data.questions.length !== FREE_TOTAL) return null
+    if (!data.questions.every(isQuestion)) return null
+    if (data.current < 0 || data.current > data.questions.length) return null
     return {
       v: 1,
       status: data.status,
@@ -102,15 +103,15 @@ export function writeAllowance(store: AllowanceStore, value: StoredFreeMock): vo
 }
 
 /**
- * Paid access ignores the free allowance. Everyone else gets one set:
- * resume it if it is unfinished, or the paywall once it is used.
+ * Paid access ignores the free allowance. Everyone else can resume an
+ * unfinished 28-question set, or land on the last results so they can retake
+ * (below 80%) or unlock (80%+).
  */
 export function decideGate(fullAccess: boolean, stored: StoredFreeMock | null): FreeGate {
   if (fullAccess) return { kind: 'start', mode: 'full' }
   if (!stored) return { kind: 'start', mode: 'free' }
-  if (stored.status === 'used') return { kind: 'paywall', stored }
-  if (stored.current >= stored.questions.length) {
-    return { kind: 'paywall', stored: { ...stored, status: 'used' } }
+  if (stored.status === 'used' || stored.current >= stored.questions.length) {
+    return { kind: 'results', stored: { ...stored, status: 'used' } }
   }
   return { kind: 'resume', stored }
 }
