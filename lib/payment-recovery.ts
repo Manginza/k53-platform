@@ -29,6 +29,7 @@
  */
 import type { createAdminClient } from '@/lib/supabase-admin'
 import { getYocoCheckout } from '@/lib/yoco'
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
 import { grantAccess } from '@/lib/access'
 import {
   applyPaidCheckout, checkoutDurationDays, checkoutMetadataDurationDays, checkoutRejection,
@@ -235,13 +236,17 @@ export async function recoverPaidAccess(
       let durationDays: number | null = null
       let durationSource = 'plan history fallback'
 
-      if (ledgerPayment?.yoco_checkout_id && verified < maxVerifications) {
+      // A PayFast id is not a Yoco checkout. The succeeded ledger row is
+      // enough; duration falls back to the account's plan length below.
+      const repairCheckoutId = ledgerPayment?.yoco_checkout_id ?? null
+      const askYoco = !!repairCheckoutId && !isPayFastCheckoutId(repairCheckoutId)
+      if (askYoco && repairCheckoutId && verified < maxVerifications) {
         verified += 1
         try {
-          const checkout = await getYocoCheckout(ledgerPayment.yoco_checkout_id)
+          const checkout = await getYocoCheckout(repairCheckoutId)
           const metadataMatches = !checkout?.metadata?.userId || checkout.metadata.userId === userId
           if (
-            checkout?.id === ledgerPayment.yoco_checkout_id
+            checkout?.id === repairCheckoutId
             && metadataMatches
             && !checkoutRejection(checkout)
           ) {
@@ -252,7 +257,7 @@ export async function recoverPaidAccess(
           // The durable, succeeded ledger entry is still enough to recover
           // with the known plan-history fallback below.
         }
-      } else if (ledgerPayment?.yoco_checkout_id) {
+      } else if (askYoco) {
         truncated = true
       }
 
@@ -282,6 +287,7 @@ export async function recoverPaidAccess(
     const pending = pendingCheckouts(sessionsByUser.get(userId) ?? [], grant, appliedCheckouts)
 
     for (const row of pending) {
+      if (isPayFastCheckoutId(row.checkout_id)) continue
       if (verified >= maxVerifications) { truncated = true; break }
       verified += 1
 
@@ -369,7 +375,9 @@ export async function hasPendingCheckout(
   if (sessionsRes.error) throw new Error(`Checkout session read failed: ${sessionsRes.error.message}`)
   if (ledgerRes.error) throw new Error(`Payment ledger read failed: ${ledgerRes.error.message}`)
 
-  const ids = (sessionsRes.data ?? []).map(s => s.checkout_id as string)
+  const ids = (sessionsRes.data ?? [])
+    .map(s => s.checkout_id as string)
+    .filter(id => !isPayFastCheckoutId(id))
   const appliedIds = new Set((ledgerRes.data ?? []).map(row => row.yoco_checkout_id as string))
   return appliedIds.size > 0 || ids.some(id => !appliedIds.has(id))
 }

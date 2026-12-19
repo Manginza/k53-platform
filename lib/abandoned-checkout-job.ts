@@ -8,6 +8,7 @@
  */
 import { randomBytes } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
 import {
   ABANDON_MAX_AGE_MS,
   SENDING_STALE_MS,
@@ -107,7 +108,9 @@ export async function runAbandonedCheckoutReminders(
 
   const selection = selectReminderCandidates({
     now,
-    checkouts: checkouts.rows,
+    // PayFast orders are not card checkouts. Drop them before selection so
+    // they cannot be reminded, including if sending is turned on later.
+    checkouts: checkouts.rows.filter(row => !isPayFastCheckoutId(row.checkout_id)),
     payments: payments.rows,
     grants: grants.rows,
     reminders: reminders.rows,

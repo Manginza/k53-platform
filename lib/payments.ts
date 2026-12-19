@@ -153,6 +153,11 @@ export interface ApplyPaidCheckoutParams {
   rawPayload?: unknown
   /** Payment id to store when the checkout itself doesn't carry one. */
   fallbackPaymentId?: string | null
+  /**
+   * How the buyer paid. Omitted callers are card payments, which is every
+   * Yoco route. PayFast passes its own value and does not change those.
+   */
+  via?: 'card' | 'whatsapp' | 'payfast'
 }
 
 export type ApplyPaidCheckoutResult =
@@ -168,7 +173,7 @@ export type ApplyPaidCheckoutResult =
  */
 export async function applyPaidCheckout(
   admin: AdminClient,
-  { checkout, checkoutId, userId, eventType, rawPayload, fallbackPaymentId }: ApplyPaidCheckoutParams,
+  { checkout, checkoutId, userId, eventType, rawPayload, fallbackPaymentId, via = 'card' }: ApplyPaidCheckoutParams,
 ): Promise<ApplyPaidCheckoutResult> {
   const { error: claimError } = await admin.from('payment_history').insert({
     user_id: userId,
@@ -205,7 +210,7 @@ export async function applyPaidCheckout(
         transactionId: checkoutId,
         valueRand: (checkout.amount ?? ACCESS_PRICE_CENTS) / 100,
         days: checkoutDurationDays(checkout),
-        via: 'card',
+        via,
       }),
       clientId: checkout.metadata?.gaClientId ?? null,
       userId,

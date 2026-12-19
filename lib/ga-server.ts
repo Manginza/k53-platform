@@ -75,7 +75,7 @@ export async function sendGaEvent(opts: {
 }
 
 /** A confirmed paid access purchase. `transactionId` dedupes it inside GA4. */
-export function purchaseEvent(opts: { transactionId: string; valueRand: number; days: number; via: 'card' | 'whatsapp' }): GaEvent {
+export function purchaseEvent(opts: { transactionId: string; valueRand: number; days: number; via: 'card' | 'whatsapp' | 'payfast' }): GaEvent {
   return {
     name: opts.via === 'whatsapp' ? 'whatsapp_purchase' : 'purchase',
     params: {

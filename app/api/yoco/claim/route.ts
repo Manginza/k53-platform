@@ -31,6 +31,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { getYocoCheckout } from '@/lib/yoco'
+import { isPayFastCheckoutId } from '@/lib/payfast-id'
 import { applyPaidCheckout, checkoutDurationDays, checkoutRejection } from '@/lib/payments'
 import { findCodeForCheckout } from '@/lib/access-codes'
 import { allow, clientIp } from '@/lib/rate-limit'
@@ -50,6 +51,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'A checkout reference is required.' }, { status: 400 })
   }
   checkoutId = checkoutId.trim()
+  // PayFast access is granted by the ITN, not by asking Yoco about the id.
+  if (isPayFastCheckoutId(checkoutId)) {
+    return NextResponse.json({ applied: false, pending: true })
+  }
 
   const db = createAdminClient()
 

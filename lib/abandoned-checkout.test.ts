@@ -89,6 +89,18 @@ describe('selectReminderCandidates', () => {
     expect(failed.candidates).toHaveLength(1)
   })
 
+  it('never selects a PayFast checkout, and still considers an older card checkout', () => {
+    const payfastId = `pf_${'a'.repeat(32)}`
+    const onlyPayfast = select({ checkouts: [checkout('user-1', payfastId, 5)] })
+    expect(onlyPayfast.candidates).toHaveLength(0)
+    expect(onlyPayfast.considered).toBe(0)
+
+    const alongside = select({
+      checkouts: [checkout('user-1', 'chk-yoco', 8), checkout('user-1', payfastId, 5)],
+    })
+    expect(alongside.candidates.map(row => row.checkoutId)).toEqual(['chk-yoco'])
+  })
+
   it('uses only the latest checkout for each person', () => {
     const result = select({
       checkouts: [checkout('user-1', 'older', 30), checkout('user-1', 'newer', 6)],

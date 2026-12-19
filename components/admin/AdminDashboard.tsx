@@ -8,6 +8,7 @@
  *   3. Affiliate payouts — affiliates, bank details, amount owed, mark paid
  */
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 
@@ -385,7 +386,14 @@ export default function AdminDashboard({
             {isPrimary ? 'Primary admin — full access' : 'Secondary admin — admin-added members only'}
           </span>
         </div>
-        <button onClick={logout} className="text-sm font-semibold text-gray-600 border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50 shrink-0">Log out</button>
+        <div className="flex items-center gap-2 shrink-0">
+          {isPrimary && (
+            <Link href="/admin/troubleshoot" className="text-sm font-semibold text-blue-700 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-50">
+              Troubleshooter
+            </Link>
+          )}
+          <button onClick={logout} className="text-sm font-semibold text-gray-600 border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50">Log out</button>
+        </div>
       </div>
 
       {/* Card-payment + site-config sections: primary admin only. */}

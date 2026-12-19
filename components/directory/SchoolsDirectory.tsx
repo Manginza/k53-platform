@@ -7,7 +7,7 @@
  */
 import Link from 'next/link'
 import SchoolFinder from '@/components/SchoolFinder'
-import { PROVINCES, mapsUrl, telHref, type Province, type School } from '@/lib/directory'
+import { PROVINCES, SCHOOL_OVERVIEW, mapsUrl, telHref, type Province, type School } from '@/lib/directory'
 import { absoluteUrl, breadcrumbSchema, jsonLd } from '@/lib/site'
 
 const PREVIEW_PER_PROVINCE = 6
@@ -108,6 +108,11 @@ export default function SchoolsDirectory({
     })),
   }
 
+  // Province-specific context, from the real (already-filtered) rows.
+  const verifiedCount = listed.filter(s => s.is_verified).length
+  const codes = Array.from(new Set(listed.flatMap(s => s.licence_codes ?? [])))
+  const overview = province ? SCHOOL_OVERVIEW[province.slug] : undefined
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbSchema(crumbs)) }} />
@@ -144,6 +149,36 @@ export default function SchoolsDirectory({
               : <>Enter your suburb or tap <strong>Use my location</strong> to find a driving school near you. Filter by Code 8, Code 10, or motorcycle training.</>}
           </p>
         </div>
+
+        {/* Province overview — unique, data-derived context per province */}
+        {province && (overview || listed.length > 0) && (
+          <section className="mb-10 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm" aria-labelledby="province-schools-overview">
+            <h2 id="province-schools-overview" className="font-bold text-gray-900 mb-4">
+              Driving schools in {province.name}
+            </h2>
+            {listed.length > 0 && (
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+                <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
+                  <dt className="text-xs text-gray-500">Schools listed</dt>
+                  <dd className="text-xl font-extrabold text-gray-900 tabular-nums">{listed.length}</dd>
+                </div>
+                {verifiedCount > 0 && (
+                  <div className="rounded-xl bg-green-50 border border-green-100 p-3">
+                    <dt className="text-xs text-green-600">Verified</dt>
+                    <dd className="text-xl font-extrabold text-green-700 tabular-nums">{verifiedCount}</dd>
+                  </div>
+                )}
+                {codes.length > 0 && (
+                  <div className="col-span-2 rounded-xl bg-gray-50 border border-gray-100 p-3">
+                    <dt className="text-xs text-gray-500">Codes offered</dt>
+                    <dd className="text-sm font-bold text-gray-900 leading-snug mt-0.5">{codes.join(' · ')}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {overview && <p className="text-sm text-gray-600 leading-relaxed">{overview}</p>}
+          </section>
+        )}
 
         {/* Search widget (client-side progressive enhancement) */}
         <SchoolFinder initialProvince={province?.name ?? ''} />
