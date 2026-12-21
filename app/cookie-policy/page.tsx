@@ -6,7 +6,7 @@ import { canonical } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
-  description: 'Cookies on skdriving.co.za: essential cookies, Google Analytics, Google AdSense, the Meta Pixel, and how the cookie banner and Consent Mode work.',
+  description: 'Cookies on skdriving.co.za: essential cookies, Google Analytics, Google AdSense, Adsterra, the Meta Pixel, and how the cookie banner and Consent Mode work.',
   alternates: canonical('/cookie-policy'),
 }
 
@@ -98,14 +98,15 @@ export default function CookiePolicy() {
               </tr>
               <tr className="align-top">
                 <td className="p-3 border-b font-semibold text-gray-800">Advertising</td>
-                <td className="p-3 border-b">Google AdSense</td>
+                <td className="p-3 border-b">Google AdSense and Adsterra</td>
                 <td className="p-3 border-b">
                   Show ads and measure them. Third-party vendors, including Google, use cookies to serve ads based
                   on your prior visits. Google&apos;s advertising cookies let Google and its partners serve ads based
                   on your visits to this site and other sites. The AdSense script (publisher ca-pub-4650201068372958)
-                  is added only on public pages, and only after you tap Accept. It is never added if you tap
-                  Decline, and it is not added on sign-in, account, admin, payment, quiz or members&apos; pages. So
-                  no Google advertising cookie is set before you accept.
+                  is added only on public pages, and only after you tap Accept. The Adsterra Native Banner is added
+                  only on free public study pages, and only after you tap Accept. Neither script is added if you tap
+                  Decline, and neither is added on sign-in, account, admin, payment, quiz or members&apos; pages. So
+                  no advertising cookie from these networks is set before you accept.
                 </td>
                 <td className="p-3 border-b"><code>IDE</code>, <code>__gads</code></td>
               </tr>
@@ -146,7 +147,7 @@ export default function CookiePolicy() {
           You can also block or delete cookies in your browser settings. Blocking every cookie can sign you out and
           can stop parts of the site from remembering you. Declining on our banner, or clearing{' '}
           <code className="text-gray-800">k53_cookie_consent</code>, stops us from asking Google and Meta to store
-          analytics and advertising cookies on later visits.
+          analytics and advertising cookies, including Adsterra, on later visits.
         </p>
 
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Changes</h2>
