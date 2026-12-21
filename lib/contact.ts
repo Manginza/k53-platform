@@ -163,8 +163,15 @@ export const LIVE_SESSION_RECORDING_FILE_ID = ''
  * - Both set        → the promo activates automatically at FROM and
  *                     shuts down at UNTIL, no code change needed.
  */
-export const FREE_PROMO_FROM  = '2026-11-26T06:00:00+02:00'  // 6am SAST (Thu 26 Nov)
-export const FREE_PROMO_UNTIL = '2026-11-26T21:00:00+02:00'  // 9pm SAST (Thu 26 Nov)
+// Open-ended free access: the ENTIRE platform is free for everyone, with no
+// payment required. FROM is blank so it is live the moment this deploys; UNTIL
+// is set far in the future so it never auto-expires.
+//
+// TO RETURN TO THE PAID MODEL: set FREE_PROMO_UNTIL back to a past date, or to
+// '' to disable the promo entirely. Nothing else needs to change — all the
+// checkout / Yoco / PayFast code is untouched and resumes immediately.
+export const FREE_PROMO_FROM  = ''                            // live on deploy
+export const FREE_PROMO_UNTIL = '2099-12-31T23:59:00+02:00'   // open-ended (free for everyone)
 
 export function isFreePromoActive(): boolean {
   if (!FREE_PROMO_UNTIL) return false
@@ -172,6 +179,17 @@ export function isFreePromoActive(): boolean {
   const from = FREE_PROMO_FROM ? Date.parse(FREE_PROMO_FROM) : 0
   const until = Date.parse(FREE_PROMO_UNTIL)
   return now >= from && now < until
+}
+
+/**
+ * Open-ended free access ("free forever" rather than a timed promo). True when
+ * the window ends more than a year out. The banner and popup read this to drop
+ * the countdown and the "until <time>" wording, since there is no deadline to
+ * show. Reverting FREE_PROMO_UNTIL to a near/past date turns this off too.
+ */
+export function isFreePromoPermanent(): boolean {
+  if (!FREE_PROMO_UNTIL) return false
+  return Date.parse(FREE_PROMO_UNTIL) - Date.now() > 365 * 24 * 60 * 60 * 1000
 }
 
 /** Headline price for full access (discounted from ACCESS_PRICE_ORIGINAL). */
