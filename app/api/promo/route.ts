@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPromoWindow, isPromoActiveNow } from '@/lib/settings'
-import { FREE_PROMO_FROM, FREE_PROMO_UNTIL, isFreePromoActive } from '@/lib/contact'
+import { FREE_PROMO_FROM, FREE_PROMO_UNTIL, isFreePromoActive, isFreePromoPermanent } from '@/lib/contact'
 
 export const dynamic = 'force-dynamic'
 
@@ -18,6 +18,7 @@ export async function GET() {
   if (FREE_PROMO_UNTIL) {
     return NextResponse.json({
       active: isFreePromoActive(),
+      permanent: isFreePromoPermanent(),
       from: FREE_PROMO_FROM,
       until: FREE_PROMO_UNTIL,
     }, { headers: SHARED_CACHE })

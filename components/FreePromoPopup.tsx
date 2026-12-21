@@ -18,6 +18,7 @@ function fmtTime(iso: string): string {
 export default function FreePromoPopup() {
   const [open, setOpen] = useState(false)
   const [untilLabel, setUntilLabel] = useState('')
+  const [permanent, setPermanent] = useState(false)
   const [dismissKey, setDismissKey] = useState('')
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export default function FreePromoPopup() {
       const key = `sk_free_promo_${d.until}`
       setDismissKey(key)
       setUntilLabel(fmtTime(d.until))
+      setPermanent(!!d.permanent)
       try { if (localStorage.getItem(key) === 'seen') return } catch {}
       setOpen(true)
     }).catch(() => {})
@@ -56,9 +58,15 @@ export default function FreePromoPopup() {
             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
           </svg>
         </div>
-        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">The course is FREE until {untilLabel}!</h2>
+        <h2 className="text-2xl font-extrabold text-gray-900 mb-2">
+          {permanent ? 'The full course is now FREE!' : `The course is FREE until ${untilLabel}!`}
+        </h2>
         <p className="text-sm text-gray-600 mb-1">
-          Until <strong className="text-gray-900">{untilLabel}</strong>, the entire course is unlocked — <strong className="text-green-600">no payment needed</strong>.
+          {permanent ? (
+            <>The entire course is unlocked for everyone — <strong className="text-green-600">no payment needed</strong>.</>
+          ) : (
+            <>Until <strong className="text-gray-900">{untilLabel}</strong>, the entire course is unlocked — <strong className="text-green-600">no payment needed</strong>.</>
+          )}
         </p>
         <p className="text-sm text-gray-600 mb-6">
           Unlimited practice tests, full Live Notes, and the complete Rules of the Road. Don&apos;t miss it!
