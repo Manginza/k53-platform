@@ -16,7 +16,7 @@ const RULES_DESC = "Study the full Rules of the Road — every chapter with an e
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'K53 Rules of the Road Study Notes',
+    title: { absolute: 'K53 Rules of the Road Study Notes | SK Driving' },
     description: "K53 rules of the road notes for the South African learner's licence test, chapter by chapter, each with a short practice quiz.",
     alternates: canonical('/live-notes/rules'),
     robots: freeContentRobots(),

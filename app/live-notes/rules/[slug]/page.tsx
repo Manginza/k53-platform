@@ -29,7 +29,7 @@ export function generateMetadata({ params }: Props): Metadata {
   const chapter = getRuleChapter(params.slug)
   if (!chapter) return { title: 'Rules of the Road Notes' }
   return {
-    title: `${chapter.title}: K53 Rules of the Road Notes`,
+    title: { absolute: `${chapter.title}: K53 Rules of the Road | SK Driving` },
     description: chapter.summary,
     alternates: canonical(`/live-notes/rules/${chapter.slug}`),
     robots: freeContentRobots(),
