@@ -40,6 +40,12 @@ const LETTERS: Letter[] = ['A', 'B', 'C']
 const SECONDS_PER_QUESTION = 60
 const UNLOCK_LABEL = `Unlock unlimited tests for ${ACCESS_PRICE}`
 
+/** Reward for scoring 80%+ on the free set: a downloadable K53 mock exam. */
+const MOCK_EXAM_PDF_PATH = '/downloads/k53-mock-exam.pdf'
+/** How long the post-download R51 reward offer is framed as valid. */
+const REWARD_HOURS = 24
+const REWARD_DEADLINE_KEY = 'sk_mock_reward_until'
+
 function formatTimer(seconds: number): string {
   const safe = Math.max(seconds, 0)
   const minutes = Math.floor(safe / 60)
@@ -439,6 +445,44 @@ function RetryResults({
   )
 }
 
+/**
+ * Counts down the 24-hour reward window. The deadline is anchored the first
+ * time this renders (i.e. when the learner downloads the mock exam) and kept
+ * in localStorage, so a refresh does not reset it. Purely motivational: the
+ * price is the same R99 whether or not it is showing.
+ */
+function RewardCountdown() {
+  const [until, setUntil] = useState<number | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    let deadline = 0
+    try {
+      const raw = window.localStorage.getItem(REWARD_DEADLINE_KEY)
+      deadline = raw ? Number(raw) : 0
+    } catch { deadline = 0 }
+    if (!deadline || Number.isNaN(deadline)) {
+      deadline = Date.now() + REWARD_HOURS * 60 * 60 * 1000
+      try { window.localStorage.setItem(REWARD_DEADLINE_KEY, String(deadline)) } catch { /* private mode */ }
+    }
+    setUntil(deadline)
+  }, [])
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  if (until == null) return <span className="font-bold">24 hours</span>
+  const ms = Math.max(0, until - now)
+  if (ms === 0) return <span className="font-bold">a limited time</span>
+  const hours = Math.floor(ms / 3_600_000)
+  const minutes = Math.floor((ms % 3_600_000) / 60_000)
+  const seconds = Math.floor((ms % 60_000) / 1000)
+  return (
+    <span className="tabular-nums font-bold">
+      {hours}h {String(minutes).padStart(2, '0')}m {String(seconds).padStart(2, '0')}s
+    </span>
+  )
+}
+
 function UnlockOffer({
   questions, answers, onRetake,
 }: {
@@ -448,6 +492,7 @@ function UnlockOffer({
 }) {
   const hasScore = !!questions && questions.length > 0
   const score = hasScore ? scoreAttempt(questions, answers) : null
+  const [downloaded, setDownloaded] = useState(false)
   return (
     <div className="scroll-mt-24 rounded-2xl border border-gray-200 bg-white shadow-sm overflow-hidden" data-testid="free-mock-paywall" data-track-location="free_28_unlock">
       <TrackOnView event="paywall_view" params={{ surface: 'free_28_unlock' }} />
@@ -461,6 +506,32 @@ function UnlockOffer({
         </p>
       </div>
       <div className="px-4 sm:px-6 py-5 space-y-3">
+        <div className="rounded-xl border border-green-300 bg-green-50 px-4 py-4 text-center" data-track-location="free_28_unlock_reward">
+          <p className="text-base font-extrabold text-green-800">🎉 You scored {FREE_PASS_PERCENT}%+ — here’s your reward</p>
+          <p className="mt-1 text-sm text-green-900">
+            Download your free K53 mock exam (full test with answers) to keep practising, even offline.
+          </p>
+          <a
+            href={MOCK_EXAM_PDF_PATH}
+            download
+            onClick={() => setDownloaded(true)}
+            data-track="cta_click"
+            data-track-location="free_28_unlock_mock_download"
+            className="mt-3 inline-block rounded-xl bg-green-700 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-green-800"
+          >
+            Download your free K53 mock exam (PDF)
+          </a>
+          {downloaded ? (
+            <div className="mt-3 rounded-lg border border-green-300 bg-white px-3 py-3 text-left text-sm text-green-900">
+              <p className="font-bold">Nice work — your download has started.</p>
+              <p className="mt-1">
+                Because you scored {FREE_PASS_PERCENT}%, you’ve earned <strong>R51 off</strong> full access —
+                down from <span className="line-through">{ACCESS_PRICE_ORIGINAL}</span> to{' '}
+                <strong>{ACCESS_PRICE}</strong>. This offer is valid for <RewardCountdown />.
+              </p>
+            </div>
+          ) : null}
+        </div>
         {hasScore && questions ? (
           <>
             <p className="text-xs font-bold uppercase tracking-widest text-gray-500">Your score by section</p>
