@@ -120,7 +120,8 @@ export default function BookingGuidePage() {
         </ol>
         <p>
           In the Western Cape, the provincial government and City of Cape Town both say you book your learner&apos;s test
-          at the DLTC. Booking fees differ between municipalities; our{' '}
+          at the DLTC (see our <GuideLink id="capeTown">Cape Town booking guide</GuideLink>). Booking fees differ
+          between municipalities; our{' '}
           <GuideLink id="cost">learner&apos;s licence cost guide</GuideLink> lists the official examples we could verify.
         </p>
         <Callout tone="warn">

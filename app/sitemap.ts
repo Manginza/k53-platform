@@ -6,6 +6,8 @@ import { GUIDE_LIST } from '@/lib/guides'
 import { publicSelect } from '@/lib/supabase-public'
 import { showInSitemap } from '@/lib/additional-quiz'
 import { absoluteUrl } from '@/lib/site'
+import { isFreePromoActive } from '@/lib/contact'
+import { RULES_CHAPTERS } from '@/lib/rules-of-the-road'
 
 // Regenerate daily so new courses appear without a deploy.
 export const revalidate = 86400
@@ -13,7 +15,8 @@ export const revalidate = 86400
 /**
  * Only indexable, public, canonical URLs belong here. Members-only pages
  * (/live-notes, /videos, /resources, …) and account / auth / admin pages are
- * noindex and deliberately left out.
+ * noindex and deliberately left out, except the Rules of the Road notes while
+ * the free-access promo opens them to everyone (see rulesEntries below).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
@@ -90,5 +93,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     courseEntries = []
   }
 
-  return [...staticEntries, ...courseEntries, ...provinceEntries, ...blogEntries]
+  // Rules of the Road notes are members-only, but while the free-access promo
+  // runs they are open to everyone and indexable (see freeContentRobots).
+  const rulesEntries: MetadataRoute.Sitemap = isFreePromoActive()
+    ? [
+        { url: absoluteUrl('/live-notes/rules'), lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+        ...RULES_CHAPTERS.map(c => ({
+          url: absoluteUrl(`/live-notes/rules/${c.slug}`),
+          lastModified: now,
+          changeFrequency: 'monthly' as const,
+          priority: 0.6,
+        })),
+      ]
+    : []
+
+  return [...staticEntries, ...courseEntries, ...provinceEntries, ...blogEntries, ...rulesEntries]
 }

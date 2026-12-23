@@ -11,7 +11,7 @@ import RulesChapterQuiz from '@/components/live-notes/RulesChapterQuiz'
 import { RULES_CHAPTERS, getRuleChapter } from '@/lib/rules-of-the-road'
 import ProgressVisit from '@/components/ProgressVisit'
 import { createClient } from '@/lib/supabase-server'
-import { NOINDEX } from '@/lib/site'
+import { canonical, freeContentRobots } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,9 +27,12 @@ interface Props {
 
 export function generateMetadata({ params }: Props): Metadata {
   const chapter = getRuleChapter(params.slug)
+  if (!chapter) return { title: 'Rules of the Road Notes' }
   return {
-    title: chapter ? `${chapter.title}: Rules of the Road Notes` : 'Rules of the Road Notes',
-    robots: NOINDEX,
+    title: `${chapter.title}: K53 Rules of the Road Notes`,
+    description: chapter.summary,
+    alternates: canonical(`/live-notes/rules/${chapter.slug}`),
+    robots: freeContentRobots(),
   }
 }
 
