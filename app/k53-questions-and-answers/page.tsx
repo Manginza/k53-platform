@@ -11,7 +11,7 @@ import { GUIDES, faqPageSchema } from '@/lib/guides'
 // Built from repo data only: fully static, no database call.
 export const dynamic = 'force-static'
 
-const TITLE = "K53 Questions and Answers: Free Learner's Practice Test"
+const TITLE = "Learners Licence Test Questions and Answers (K53, Free)"
 const DESCRIPTION = `${SAMPLE_QUESTION_COUNT} free K53 questions and answers for the learner's licence test, with reasons. Practise road signs, rules and controls online.`
 
 const PAGE_FAQS = [
@@ -69,7 +69,7 @@ export default function K53QuestionsPage() {
       <section className="bg-gradient-to-br from-brand-800 to-brand-700 text-white py-12 sm:py-16">
         <div className="section-container max-w-3xl text-center">
           <span className="inline-block text-xs font-bold text-accent-400 uppercase tracking-widest mb-3">Free · No login needed</span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold mb-4 tracking-tight">K53 Questions and Answers: Free Learner&apos;s Practice Test</h1>
+          <h1 className="text-3xl sm:text-4xl font-extrabold mb-4 tracking-tight">Learner&apos;s Licence Test Questions and Answers (K53)</h1>
           <p className="text-blue-100 text-base sm:text-lg leading-relaxed">
             {SAMPLE_QUESTION_COUNT} free K53 practice questions with the correct answer and a short reason for each. They cover
             the three sections of the learner&apos;s licence test — vehicle controls, road signs and rules of the road — so

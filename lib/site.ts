@@ -5,7 +5,7 @@
  * SITE_URL so the whole site agrees on one host (www, https).
  */
 import type { Metadata } from 'next'
-import { WHATSAPP_MAIN_DISPLAY, WHATSAPP_LINK } from '@/lib/contact'
+import { WHATSAPP_MAIN_DISPLAY, WHATSAPP_LINK, isFreePromoActive } from '@/lib/contact'
 
 export const SITE_URL = 'https://www.skdriving.co.za'
 export const SITE_NAME = 'SK Driving'
@@ -27,6 +27,16 @@ export function canonical(path: string): Metadata['alternates'] {
  * followed so crawlers can reach the public pages they point to.
  */
 export const NOINDEX: Metadata['robots'] = { index: false, follow: true }
+
+/**
+ * Robots for members-only study pages that the free-access promo has opened to
+ * everyone (lib/contact.ts). While the promo runs, logged-out visitors and
+ * crawlers see the full content, so let it be indexed. When the promo ends the
+ * pages show the locked screen again and drop back to noindex by themselves.
+ */
+export function freeContentRobots(): Metadata['robots'] {
+  return isFreePromoActive() ? { index: true, follow: true } : NOINDEX
+}
 
 /** E.164-style number for schema.org `telephone`. */
 const TELEPHONE = WHATSAPP_MAIN_DISPLAY.replace(/\s+/g, '')

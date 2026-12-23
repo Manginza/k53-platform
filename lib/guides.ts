@@ -15,7 +15,7 @@ export const GUIDES_REVIEWED_LABEL = '19 November 2026'
 
 export const NATIS_BOOKING_URL = 'https://online.natis.gov.za/#/'
 
-export type GuideId = 'booking' | 'cost' | 'test' | 'codes' | 'requirements' | 'validity'
+export type GuideId = 'booking' | 'capeTown' | 'cost' | 'test' | 'codes' | 'requirements' | 'validity'
 
 export interface Guide {
   id: GuideId
@@ -41,6 +41,16 @@ export const GUIDES: Record<GuideId, Guide> = {
     h1: "How to book a learner's licence test in South Africa",
     label: "How to book the test",
     teaser: 'Online on NaTIS (Gauteng) or at your DLTC, step by step.',
+  },
+  capeTown: {
+    id: 'capeTown',
+    path: '/learners-licence-booking-cape-town',
+    title: "Learner's Licence Booking in Cape Town: Can You Book Online?",
+    description:
+      "How to book a learner's licence test in Cape Town: where to book, the computerised test at the City's 18 DLTCs, Western Cape fees and documents.",
+    h1: "Learner's licence booking in Cape Town",
+    label: 'Booking in Cape Town',
+    teaser: "Where to book in Cape Town, the touch-screen test and fees.",
   },
   cost: {
     id: 'cost',
@@ -96,7 +106,7 @@ export const GUIDES: Record<GuideId, Guide> = {
 
 /** Display order for the footer and "more guides" lists. */
 export const GUIDE_LIST: Guide[] = [
-  GUIDES.booking, GUIDES.cost, GUIDES.test, GUIDES.codes, GUIDES.requirements, GUIDES.validity,
+  GUIDES.booking, GUIDES.capeTown, GUIDES.cost, GUIDES.test, GUIDES.codes, GUIDES.requirements, GUIDES.validity,
 ]
 
 export interface Source { name: string; url: string }
@@ -122,6 +132,14 @@ export const SOURCES = {
   capeTown: {
     name: "City of Cape Town: Apply for a learner's licence",
     url: 'https://www.capetown.gov.za/city-connect/apply/licences-and-permits/driving-and-vehicles/apply-for-a-learners-licence/',
+  },
+  capeTownCllt: {
+    name: "City of Cape Town (14 Feb 2026): Computerised Learner's Licence Test rollout nears completion",
+    url: "https://www.capetown.gov.za/Media-and-news/Computerised%20Learner's%20Licence%20Test%20rollout%20nears%20completion",
+  },
+  capeTownWalkIn: {
+    name: 'City of Cape Town (2 Sep 2022): Walk-in Centre online booking system',
+    url: 'https://www.capetown.gov.za/Media-and-news/City%20launches%20Walk%20in%20Centre%20online%20booking%20system',
   },
   joburg: {
     name: 'City of Johannesburg: Licensing',

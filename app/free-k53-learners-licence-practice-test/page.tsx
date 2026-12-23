@@ -12,7 +12,7 @@ import { faqPageSchema, GUIDES, type Faq } from '@/lib/guides'
 
 export const dynamic = 'force-static'
 
-const TITLE = 'Free K53 Practice Test Online (2026) | SK Driving'
+const TITLE = 'Free Learners Licence Test Online (K53) | SK Driving'
 const DESCRIPTION =
   "Free K53 learner's licence practice for South Africa — no sign-up. 28 questions, retake until 80%. Full access adds unlimited 64-question papers."
 
