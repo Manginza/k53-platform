@@ -116,6 +116,14 @@ export default function PrivacyPolicy() {
           tap Decline. See the Cookie Policy.
         </p>
 
+        <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Adsterra advertising</h2>
+        <p>
+          We also use Adsterra (website skdriving.co.za, Native Banner) to show ads on free public study pages, such as
+          the free practice test, study guides and blog articles. The Adsterra script is not loaded on sign-in,
+          registration, account, admin, payment, checkout, paid course or members&apos; pages. Like AdSense, it is
+          loaded only after you tap Accept on the cookie banner, and never if you tap Decline.
+        </p>
+
         <h2 className="text-xl font-bold text-gray-900 mt-8 mb-4">Google Analytics and Tag Manager</h2>
         <p>
           We use Google Analytics 4 (measurement ID G-ZZVWLTP51S) and Google Tag Manager (container GTM-M995P8CW)
@@ -139,6 +147,7 @@ export default function PrivacyPolicy() {
         </p>
         <ul className="list-disc pl-5 space-y-2">
           <li><strong className="text-gray-800">Google</strong> — AdSense (ads), Analytics (usage statistics) and Tag Manager (loading those tags).</li>
+          <li><strong className="text-gray-800">Adsterra</strong> — Native Banner ads on free public study pages.</li>
           <li><strong className="text-gray-800">Meta</strong> — the Pixel, and WhatsApp when you message us or use the practice bot.</li>
           <li><strong className="text-gray-800">Vercel</strong> — hosting the website, including technical request logs needed to deliver pages.</li>
           <li><strong className="text-gray-800">Supabase</strong> — storing account data, quiz progress and payment status.</li>

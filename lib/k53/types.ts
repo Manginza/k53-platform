@@ -40,16 +40,21 @@ export const SECTION_ORDER: readonly SectionId[] = [
 export const MOCK_TOTAL = SECTION_ORDER.reduce((sum, section) => sum + MOCK_DRAW[section], 0)
 
 /**
- * One free set, in the same proportion as the 28/28/8 paper (21 + 20 + 6 = 47).
- * Official pass marks are not applied to this shorter set.
+ * One free set, in the same proportion as the 28/28/8 paper (12 + 12 + 4 = 28).
+ * Official section pass marks are not applied to this shorter set. The free
+ * unlock screen uses an overall 80% mark instead (23/28).
  */
 export const FREE_DRAW = {
-  'rules-of-the-road': 21,
-  'road-signs': 20,
-  'vehicle-controls': 6,
+  'rules-of-the-road': 12,
+  'road-signs': 12,
+  'vehicle-controls': 4,
 } as const satisfies Record<SectionId, number>
 
 export const FREE_TOTAL = SECTION_ORDER.reduce((sum, section) => sum + FREE_DRAW[section], 0)
+
+/** Overall free-set target. 23/28 is the first whole-question score at or above 80%. */
+export const FREE_PASS_PERCENT = 80
+export const FREE_PASS_MARK = Math.ceil(FREE_TOTAL * FREE_PASS_PERCENT / 100)
 
 export interface PracticeQuestion {
   /** Stable id. Published sample questions use `legacy-<sourceId>`. */

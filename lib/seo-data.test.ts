@@ -92,9 +92,9 @@ describe('site helpers', () => {
 })
 
 describe("learner's licence guides", () => {
-  it('has six unique paths with titles ≤60 and descriptions ≤155 characters', () => {
-    expect(GUIDE_LIST).toHaveLength(6)
-    expect(new Set(GUIDE_LIST.map(g => g.path)).size).toBe(6)
+  it('has seven unique paths with titles ≤60 and descriptions ≤155 characters', () => {
+    expect(GUIDE_LIST).toHaveLength(7)
+    expect(new Set(GUIDE_LIST.map(g => g.path)).size).toBe(7)
     for (const g of GUIDE_LIST) {
       expect(g.title.length, g.title).toBeLessThanOrEqual(60)
       expect(g.description.length, g.description).toBeLessThanOrEqual(155)

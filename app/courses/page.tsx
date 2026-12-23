@@ -16,7 +16,7 @@ import { showOnCourseList } from '@/lib/additional-quiz'
 import type { Course } from '@/lib/types'
 
 export const metadata: Metadata = {
-  title: `Online K53 Learners Course: ${LIGHT_AND_HEAVY}`,
+  title: 'Learners Licence Course Online: Code 8, 10 & 14',
   description: COURSES_DESCRIPTION,
   keywords: [
     "a learners course", "online learners licence course", "K53 learners course South Africa",
@@ -68,7 +68,7 @@ export default async function CoursesPage() {
       <section className="bg-gradient-to-br from-brand-800 to-brand-700 text-white py-12 sm:py-16">
         <div className="section-container text-center">
           <span className="inline-block text-xs font-bold text-accent-400 uppercase tracking-widest mb-3">K53 Practice Tests</span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight">Online K53 Learners Course</h1>
+          <h1 className="text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight">Learners Licence Course Online (K53)</h1>
           <p className="text-blue-200 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
             Choose your licence code and start practising. The official test is 22/28 rules, 23/28 signs and 6/8 controls. Each section is marked on its own.
           </p>

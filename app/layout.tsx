@@ -25,6 +25,7 @@ import FreeAccessThankYou from "@/components/FreeAccessThankYou";
 import RecoveryLinkCatcher from "@/components/RecoveryLinkCatcher";
 import AnalyticsEvents from "@/components/AnalyticsEvents";
 import AdSense from "@/components/AdSense";
+import AdsterraNativeBanner from "@/components/AdsterraNativeBanner";
 import { ADSENSE_CLIENT } from "@/lib/adsense";
 // import LiveSessionsButton from "@/components/LiveSessionsButton";
 import { LAYOUT_DESCRIPTION } from "@/lib/course-label";
@@ -148,6 +149,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                         <FreePromoBanner />
                         <Navbar />
                   {children}
+                        <AdsterraNativeBanner />
                         <Footer />
                         <CookieBanner />
                         {/* Popups suspended (25 Sep) — see imports above. Only the

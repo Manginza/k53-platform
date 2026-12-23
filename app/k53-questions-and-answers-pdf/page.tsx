@@ -9,11 +9,11 @@ import { SITE_NAME, absoluteUrl, canonical } from '@/lib/site'
 
 export const dynamic = 'force-static'
 
-const TITLE = 'K53 Questions and Answers PDF (Printable)'
+const TITLE = 'Learners Test Questions and Answers PDF | SK Driving'
 const DESCRIPTION = `Printable K53 learner's licence questions and answers: ${SAMPLE_QUESTION_COUNT} free practice questions with answers. Print it or save it as a PDF to study offline.`
 
 export const metadata: Metadata = {
-  title: TITLE,
+  title: { absolute: TITLE },
   description: DESCRIPTION,
   keywords: ['K53 questions and answers PDF', 'learners licence questions and answers PDF', 'K53 learners test PDF download'],
   // The printable page repeats the questions page. Search should keep the

@@ -11,7 +11,7 @@ import { accessDurationDaysFor } from '@/lib/entitlement'
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon'
 import {
   WHATSAPP_URL, WHATSAPP_QUERIES_URL, ACCESS_PRICE, ACCESS_PRICE_CENTS, ACCESS_PRICE_ORIGINAL,
-  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS, PAID_SUPPORT_DISPLAY_LOCAL,
+  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS, PAID_SUPPORT_DISPLAY_LOCAL, isFreePromoActive,
 } from '@/lib/contact'
 
 export const metadata: Metadata = {
@@ -72,10 +72,23 @@ export default async function PricingPage({
   const payfastEnabled = isPayfastEnabled()
   const payfastCancelled = payfastEnabled && searchParams?.payfast_cancelled === '1'
   const durationDays = await resolveDurationDays()
+  const freeNow = isFreePromoActive()
 
   return (
     <main className="bg-gray-50 min-h-screen">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }} />
+      {freeNow && (
+        <div className="bg-green-600 text-white px-4 py-5 text-center">
+          <p className="text-lg sm:text-xl font-extrabold">🎉 The full K53 course is 100% free right now</p>
+          <p className="text-green-50 text-sm mt-1">No payment needed — everything below is unlocked for everyone.</p>
+          <Link
+            href="/courses"
+            className="inline-block mt-3 bg-white text-green-700 font-bold px-6 py-2.5 rounded-full text-sm hover:bg-green-50 transition-colors"
+          >
+            Start learning free
+          </Link>
+        </div>
+      )}
       <TrackOnView event="view_item" params={{ item_name: 'full_access', value: ACCESS_PRICE_CENTS / 100, currency: 'ZAR' }} />
       {cancelled && <TrackOnView event="paywall_view" params={{ surface: 'checkout_cancelled' }} />}
       <div className="bg-blue-700 text-white py-14 px-4 text-center">

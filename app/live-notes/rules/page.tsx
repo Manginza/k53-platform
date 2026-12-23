@@ -1,7 +1,9 @@
 /**
  * /live-notes/rules — index of Rules of the Road chapters. Full-access only.
  */
+import type { Metadata } from 'next'
 import Link from 'next/link'
+import { canonical, freeContentRobots } from '@/lib/site'
 import { hasFullAccess } from '@/lib/access'
 import LockedContent from '@/components/LockedContent'
 import { RULES_CHAPTERS } from '@/lib/rules-of-the-road'
@@ -11,6 +13,15 @@ import { createClient } from '@/lib/supabase-server'
 export const dynamic = 'force-dynamic'
 
 const RULES_DESC = "Study the full Rules of the Road — every chapter with an end-of-chapter learner's-exam quiz — with full access."
+
+export function generateMetadata(): Metadata {
+  return {
+    title: { absolute: 'K53 Rules of the Road Study Notes | SK Driving' },
+    description: "K53 rules of the road notes for the South African learner's licence test, chapter by chapter, each with a short practice quiz.",
+    alternates: canonical('/live-notes/rules'),
+    robots: freeContentRobots(),
+  }
+}
 
 export default async function RulesIndexPage() {
   if (!(await hasFullAccess())) {

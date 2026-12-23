@@ -204,10 +204,10 @@ export default async function Home() {
               <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
             </Link>
             <Link
-              href="/pricing"
+              href={user ? '/courses' : '/register'}
               className="bg-white/10 border-2 border-white/30 text-white font-bold px-8 py-4 rounded-full text-base hover:bg-white/20 hover:border-white/50 transition-all duration-200 inline-block backdrop-blur-sm active:scale-[0.97]"
             >
-              Get Full Access — {ACCESS_PRICE}
+              Get free access
             </Link>
           </div>
 
@@ -439,17 +439,17 @@ export default async function Home() {
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
         <div className="relative section-container">
           <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">
-            Everything You Need to Prepare for Only {ACCESS_PRICE}
+            Everything You Need to Prepare — Free
           </h2>
           <p className="text-blue-100 mb-8 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Get two months of access to lessons, practice tests, road signs, vehicle controls
-            and rules of the road.
+            Get full access to lessons, practice tests, road signs, vehicle controls
+            and rules of the road — no payment needed.
           </p>
           <Link
-            href="/pricing"
+            href={user ? '/courses' : '/register'}
             className="inline-flex items-center gap-2 bg-white text-brand-700 font-bold px-8 py-4 rounded-full text-base hover:bg-blue-50 transition-all duration-200 shadow-hero active:scale-[0.97]"
           >
-            Get Full Access for {ACCESS_PRICE}
+            Get free access
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
           </Link>
         </div>

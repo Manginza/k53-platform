@@ -3,6 +3,9 @@
  * You pass only when every section reaches its own mark.
  */
 import {
+  FREE_PASS_MARK,
+  FREE_PASS_PERCENT,
+  FREE_TOTAL,
   PASS_MARK,
   SECTION_ORDER,
   SECTION_TITLE,
@@ -59,6 +62,19 @@ export function scoreAttempt(
     passed: sectionsPassed === sections.length,
     sectionsPassed,
   }
+}
+
+/** True when a free 28-question set reaches the 80% unlock mark (23/28). */
+export function freeSetReady(correct: number, total: number = FREE_TOTAL): boolean {
+  if (total <= 0) return false
+  if (total === FREE_TOTAL) return correct >= FREE_PASS_MARK
+  return (correct / total) * 100 >= FREE_PASS_PERCENT
+}
+
+/** How many more correct answers are needed to reach the free 80% mark. */
+export function freeSetShortfall(correct: number, total: number = FREE_TOTAL): number {
+  const need = total === FREE_TOTAL ? FREE_PASS_MARK : Math.ceil(total * FREE_PASS_PERCENT / 100)
+  return Math.max(0, need - correct)
 }
 
 /**

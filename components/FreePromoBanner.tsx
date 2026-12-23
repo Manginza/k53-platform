@@ -51,6 +51,7 @@ export default function FreePromoBanner() {
   const [until, setUntil] = useState(0)
   const [fromIso, setFromIso] = useState('')
   const [untilIso, setUntilIso] = useState('')
+  const [permanent, setPermanent] = useState(false)
   const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export default function FreePromoBanner() {
       setUntil(d.until ? Date.parse(d.until) : 0)
       setFromIso(d.from || '')
       setUntilIso(d.until || '')
+      setPermanent(!!d.permanent)
     }).catch(() => {})
   }, [])
 
@@ -72,6 +74,25 @@ export default function FreePromoBanner() {
 
   if (!until || now === null) return null
   if (now >= until) return null
+
+  // Open-ended free access: no deadline to count down to.
+  if (permanent) {
+    return (
+      <div className="bg-gradient-to-r from-emerald-600 to-green-600 text-white">
+        <div className="section-container py-2.5 flex items-center justify-center gap-x-3 gap-y-1 flex-wrap text-center">
+          <span className="text-sm font-bold">
+            🎉 The full K53 course is now 100% FREE — no payment needed
+          </span>
+          <Link
+            href="/courses"
+            className="text-xs font-bold bg-white text-green-700 rounded-full px-4 py-1.5 hover:bg-green-50 transition-all duration-200"
+          >
+            Start learning
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   const untilLabel = fmtTime(untilIso)
   const fromLabel  = fmtTime(fromIso)
