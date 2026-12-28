@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase-browser'
 import { isAdminEmail } from '@/lib/admin-emails'
+import { ACCESS_PRICE, isFreePromoActive } from '@/lib/contact'
 import type { User } from '@supabase/supabase-js'
 
 const LINKS = [
@@ -36,6 +37,12 @@ export default function Navbar() {
 
   const isAdmin = isAdminEmail(user?.email)
   const navLinks = user ? [...LINKS, { href: '/account', label: 'My Progress' }] : LINKS
+
+  // While the free window is open, the CTA sends people into the course; once
+  // the paywall returns (FREE_PROMO_UNTIL passes) it reverts to the paid offer.
+  const free = isFreePromoActive()
+  const ctaHref = free ? (user ? '/courses' : '/register') : '/pricing'
+  const ctaLabel = free ? 'Get free access' : `Get full access · ${ACCESS_PRICE}`
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/'
@@ -90,10 +97,10 @@ export default function Navbar() {
           ) : null}
           {!isAdmin && (
             <Link
-              href={user ? '/courses' : '/register'}
+              href={ctaHref}
               className="bg-accent-400 text-brand-900 font-bold px-5 py-2.5 rounded-full text-xs hover:bg-accent-500 transition-all duration-200 shadow-sm hover:shadow-md active:scale-[0.97]"
             >
-              Get free access
+              {ctaLabel}
             </Link>
           )}
         </div>
@@ -139,10 +146,10 @@ export default function Navbar() {
           <div className="border-t border-white/10 pt-3 flex flex-col gap-2">
             {!isAdmin && (
               <Link
-                href={user ? '/courses' : '/register'}
+                href={ctaHref}
                 className="block text-center bg-accent-400 text-brand-900 font-bold py-3.5 rounded-xl text-sm hover:bg-accent-500 transition-all duration-200 shadow-sm"
               >
-                Get free access
+                {ctaLabel}
               </Link>
             )}
             {(isAdmin || user) && (
