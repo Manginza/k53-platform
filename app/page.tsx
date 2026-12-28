@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase-server'
 import { FREE_TEST_URL, QUESTIONS_PATH } from '@/lib/k53-sample-questions'
 import { canonical, jsonLd, organizationSchema } from '@/lib/site'
 import { HOME_DESCRIPTION, HOME_OG_DESCRIPTION, LIGHT_AND_HEAVY } from '@/lib/course-label'
-import { EACH_ONCE_REGISTER_URL, WHATSAPP_URL, WHATSAPP_LINK, WHATSAPP_DISPLAY, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, ACCESS_DURATION_DAYS } from '@/lib/contact'
+import { EACH_ONCE_REGISTER_URL, WHATSAPP_URL, WHATSAPP_LINK, WHATSAPP_DISPLAY, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, ACCESS_DURATION_DAYS, isFreePromoActive } from '@/lib/contact'
 
 export const dynamic = 'force-dynamic'
 
@@ -169,6 +169,10 @@ function FeatureIcon({ type }: { type: 'signs' | 'controls' | 'rules' }) {
 export default async function Home() {
   const fullAccess = await hasFullAccess()
   const { data: { user } } = await createClient().auth.getUser()
+  // While the free window is open the CTAs lead into the course; once the
+  // paywall returns (FREE_PROMO_UNTIL passes) they revert to the paid offer.
+  const freeNow = isFreePromoActive()
+  const ctaHref = freeNow ? (user ? '/courses' : '/register') : '/pricing'
   return (
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(websiteSchema) }} />
@@ -204,10 +208,10 @@ export default async function Home() {
               <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
             </Link>
             <Link
-              href={user ? '/courses' : '/register'}
+              href={ctaHref}
               className="bg-white/10 border-2 border-white/30 text-white font-bold px-8 py-4 rounded-full text-base hover:bg-white/20 hover:border-white/50 transition-all duration-200 inline-block backdrop-blur-sm active:scale-[0.97]"
             >
-              Get free access
+              {freeNow ? 'Get free access' : `Get Full Access — ${ACCESS_PRICE}`}
             </Link>
           </div>
 
@@ -439,17 +443,18 @@ export default async function Home() {
         <div className="absolute inset-0 opacity-[0.03]" style={{ backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
         <div className="relative section-container">
           <h2 className="text-2xl sm:text-3xl font-extrabold mb-3">
-            Everything You Need to Prepare — Free
+            {freeNow ? 'Everything You Need to Prepare — Free' : `Everything You Need to Prepare for Only ${ACCESS_PRICE}`}
           </h2>
           <p className="text-blue-100 mb-8 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-            Get full access to lessons, practice tests, road signs, vehicle controls
-            and rules of the road — no payment needed.
+            {freeNow
+              ? 'Get full access to lessons, practice tests, road signs, vehicle controls and rules of the road — no payment needed.'
+              : 'Get two months of access to lessons, practice tests, road signs, vehicle controls and rules of the road.'}
           </p>
           <Link
-            href={user ? '/courses' : '/register'}
+            href={ctaHref}
             className="inline-flex items-center gap-2 bg-white text-brand-700 font-bold px-8 py-4 rounded-full text-base hover:bg-blue-50 transition-all duration-200 shadow-hero active:scale-[0.97]"
           >
-            Get free access
+            {freeNow ? 'Get free access' : `Get Full Access for ${ACCESS_PRICE}`}
             <svg viewBox="0 0 20 20" className="w-4 h-4 fill-current" aria-hidden="true"><path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
           </Link>
         </div>

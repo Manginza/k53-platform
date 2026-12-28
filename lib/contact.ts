@@ -163,15 +163,16 @@ export const LIVE_SESSION_RECORDING_FILE_ID = ''
  * - Both set        → the promo activates automatically at FROM and
  *                     shuts down at UNTIL, no code change needed.
  */
-// Open-ended free access: the ENTIRE platform is free for everyone, with no
-// payment required. FROM is blank so it is live the moment this deploys; UNTIL
-// is set far in the future so it never auto-expires.
+// Free-access window. FROM is blank so the promo has been live since deploy;
+// UNTIL is the moment the platform returns to the paid model. At UNTIL the
+// paywall reinstates automatically (server-side, per request) — no cron, no
+// further deploy. All the checkout / Yoco / PayFast code is untouched and
+// resumes immediately.
 //
-// TO RETURN TO THE PAID MODEL: set FREE_PROMO_UNTIL back to a past date, or to
-// '' to disable the promo entirely. Nothing else needs to change — all the
-// checkout / Yoco / PayFast code is untouched and resumes immediately.
+// TO GO FREE AGAIN: push UNTIL far into the future (e.g. 2099-...).
+// TO DISABLE THE PROMO ENTIRELY: set FREE_PROMO_UNTIL = ''.
 export const FREE_PROMO_FROM  = ''                            // live on deploy
-export const FREE_PROMO_UNTIL = '2099-12-31T23:59:00+02:00'   // open-ended (free for everyone)
+export const FREE_PROMO_UNTIL = '2026-12-28T13:00:00+02:00'   // paywall returns at 1pm SAST, 28 Dec 2026
 
 export function isFreePromoActive(): boolean {
   if (!FREE_PROMO_UNTIL) return false
