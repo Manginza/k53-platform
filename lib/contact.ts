@@ -172,7 +172,7 @@ export const LIVE_SESSION_RECORDING_FILE_ID = ''
 // TO GO FREE AGAIN: push UNTIL far into the future (e.g. 2099-...).
 // TO DISABLE THE PROMO ENTIRELY: set FREE_PROMO_UNTIL = ''.
 export const FREE_PROMO_FROM  = ''                            // live on deploy
-export const FREE_PROMO_UNTIL = '2026-12-28T13:00:00+02:00'   // paywall returns at 1pm SAST, 28 Dec 2026
+export const FREE_PROMO_UNTIL = '2026-12-28T17:00:00+02:00'   // paywall returns at 5pm SAST, 28 Dec 2026
 
 export function isFreePromoActive(): boolean {
   if (!FREE_PROMO_UNTIL) return false
