@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
-import { isTrialCourse, TRIAL_TEST_NUMBERS } from '@/lib/trial'
+import { isTrialCourse, isFreeFirstTest, TRIAL_TEST_NUMBERS } from '@/lib/trial'
 import { isOfficialPaper, PAID_DRAW, SPLIT_PASS_MARK } from '@/lib/quiz-format'
 import { EACH_ONCE_REGISTER_URL } from '@/lib/contact'
 import { publicSelect } from '@/lib/supabase-public'
@@ -196,12 +196,12 @@ export default async function CoursePage({ params }: Props) {
           </div>
         ) : isTrialCourse(c.code) ? (
           <div className="mb-4 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900">
-            <strong>Each Once Special:</strong> registered learners get a free 2-minute go at{' '}
+            <strong>Test 1 is free for everyone</strong> — the full test with your results, no sign-up and no payment.
+            The other tests open as a 2-minute sample, and registered learners get a free 2-minute go at{' '}
             {listsTestOutsideTrial ? `Tests ${trialTests.map(test => test.number).join(', ')}` : 'every test below'},
             then a combined score.{' '}
             <Link href={EACH_ONCE_REGISTER_URL} className="font-bold underline">Register free</Link> or{' '}
             <Link href={`/login?next=/courses/${c.id}`} className="font-bold underline">log in</Link>.
-            Not registered? Any test opens as a 2-minute sample.
           </div>
         ) : (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -221,6 +221,11 @@ export default async function CoursePage({ params }: Props) {
                   <span className="font-semibold text-gray-900 group-hover:text-blue-700">
                     Test {t.number}
                   </span>
+                  {isFreeFirstTest(c.code, t.number) && (
+                    <span className="text-xs font-bold bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                      Free
+                    </span>
+                  )}
                   {t.badge && (
                     <span className="text-xs font-bold bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full">
                       {t.badge}
@@ -228,7 +233,9 @@ export default async function CoursePage({ params }: Props) {
                   )}
                 </div>
                 <div className="text-gray-400 text-sm mt-0.5">
-                  {t.count} questions · {t.label} · {t.passInfo}
+                  {isFreeFirstTest(c.code, t.number)
+                    ? `${t.count} questions · ${t.label} · free, full test — no payment`
+                    : `${t.count} questions · ${t.label} · ${t.passInfo}`}
                 </div>
               </div>
               <div className="bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-lg group-hover:bg-blue-700 transition-colors shrink-0">

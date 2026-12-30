@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
 import { hasFullAccess } from '@/lib/access'
 import { loadLearnerProgress } from '@/lib/learner-progress-server'
-import { completeTrial, getTrialSummary, isTrialTest, type TrialSummary } from '@/lib/trial'
+import { completeTrial, getTrialSummary, isTrialTest, isFreeFirstTest, type TrialSummary } from '@/lib/trial'
 import type { CategoryScore } from '@/lib/learner-progress'
 import { loadQuizQuestions } from '@/lib/quiz-questions'
 import { additionalQuizAttemptName, isAdditionalQuizCode, vehicleCodeFromTestNumber } from '@/lib/additional-quiz'
@@ -206,8 +206,11 @@ export async function POST(request: NextRequest) {
 
   // Each Once: close the free attempt with its score and return the learner's
   // progress across the course's tests (combined score once all are done).
+  // Test 1 of Code 8 / Code 10 is free for everyone, so it records as an
+  // ordinary attempt (standard results) — it does not consume an Each Once
+  // trial. The trial still covers the paid tests for registered learners.
   let trial: TrialSummary | null = null
-  if (isTrialTest(course.code, testNumber) && !(await hasFullAccess())) {
+  if (isTrialTest(course.code, testNumber) && !isFreeFirstTest(course.code, testNumber) && !(await hasFullAccess())) {
     const admin = createAdminClient()
     try {
       await completeTrial(admin, user.id, courseId, testNumber, score, total, percentage)
