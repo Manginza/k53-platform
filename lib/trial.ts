@@ -45,6 +45,20 @@ export function isTrialCourse(code: string | null | undefined): boolean {
   return !!code && TRIAL_COURSE_CODES.includes(code)
 }
 
+/**
+ * Courses (by `courses.code`) whose FIRST test (test 1) is free for EVERYONE —
+ * no login and no payment, the full exam-pace test with results. Code 8 covers
+ * the light vehicle; "Code 10" is the heavy-vehicle course (Codes 10, 11 & 14).
+ * The rest of each course stays paid. Edit this list to change which codes get
+ * a free first test.
+ */
+export const FREE_FIRST_TEST_CODES = ['code8', 'code10']
+
+/** True when this course + test number is the free-for-everyone first test. */
+export function isFreeFirstTest(code: string | null | undefined, testNumber: number): boolean {
+  return !!code && FREE_FIRST_TEST_CODES.includes(code) && testNumber === 1
+}
+
 /** Whether this course + test is covered by the free attempt. */
 export function isTrialTest(code: string | null | undefined, testNumber: number): boolean {
   return isTrialCourse(code) && TRIAL_TEST_NUMBERS.includes(testNumber)

@@ -20,7 +20,7 @@ import { hasFullAccess } from '@/lib/access'
 import { readQuizTiming } from '@/lib/quiz-session'
 import { createClient } from '@/lib/supabase-server'
 import { createAdminClient } from '@/lib/supabase-admin'
-import { getClientIp, getTrialState, getTrialSummary, isTrialCourse, isTrialTest } from '@/lib/trial'
+import { getClientIp, getTrialState, getTrialSummary, isTrialCourse, isTrialTest, isFreeFirstTest } from '@/lib/trial'
 import { TrialBlockedScreen, TrialUsedScreen } from '@/components/trial/TrialScreens'
 import QuizClient from '@/components/QuizClient'
 import QuizPaywall from '@/components/QuizPaywall'
@@ -87,6 +87,12 @@ export default async function QuizPage({ params, searchParams }: Props) {
   if (courseError || !course) notFound()
 
   const c = course as Course
+
+  // Test 1 of Code 8 and the heavy-vehicle course (Code 10/11/14) is free for
+  // everyone — the full exam-pace test with results, no 2-minute sample and no
+  // paywall — so it behaves exactly like full access for this one test.
+  const freeTest = isFreeFirstTest(c.code, testNumber)
+  const unlocked = premium || freeTest
 
   if (isAdditionalQuizCode(c.code)) {
     const vehicleCode = resolveAdditionalQuizCode({ code: searchParams.code, test: searchParams.test })
@@ -158,7 +164,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
   // go at each Code 8 / Code 10 test. After that, the combined-score screen.
   let trialSeconds: number | undefined
   const trialCourse = isTrialCourse(c.code)
-  if (!premium) {
+  if (!unlocked) {
     const user = isTrialTest(c.code, testNumber) ? authUser : null
     if (user) {
       const admin = createAdminClient()
@@ -189,7 +195,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
       courseTitle={displayCourseTitle(c)}
       courseId={c.id}
       testNumber={testNumber}
-      isPremium={premium}
+      isPremium={unlocked}
       initialSeconds={initialSeconds}
       trialSeconds={trialSeconds}
       trialCta={trialCourse}
