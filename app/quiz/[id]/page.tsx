@@ -93,6 +93,11 @@ export default async function QuizPage({ params, searchParams }: Props) {
   // paywall — so it behaves exactly like full access for this one test.
   const freeTest = isFreeFirstTest(c.code, testNumber)
   const unlocked = premium || freeTest
+  // Someone taking the free first test without paid access: their results
+  // screen gets the personalised "unlock full access" card and (when they are
+  // not signed in) the free-account invite, so the first test is the moment we
+  // convert. Paid visitors never see it.
+  const offerUpgrade = freeTest && !premium
 
   if (isAdditionalQuizCode(c.code)) {
     const vehicleCode = resolveAdditionalQuizCode({ code: searchParams.code, test: searchParams.test })
@@ -203,6 +208,7 @@ export default async function QuizPage({ params, searchParams }: Props) {
       paperSeed={paperSeed}
       explanations={explanations}
       isLoggedIn={!!authUser}
+      offerUpgrade={offerUpgrade}
     />
   )
 }
