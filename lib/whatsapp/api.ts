@@ -199,6 +199,36 @@ export async function markRead(messageId: string): Promise<void> {
   }
 }
 
+/**
+ * A pre-approved Meta template message — the only kind allowed to reach a
+ * learner proactively (outside the 24-hour service window). `bodyParams` fill
+ * the template's {{1}}, {{2}}… body variables; `urlButtonParam` fills the
+ * dynamic suffix of a URL button (button index 0), if the template has one.
+ */
+export function sendTemplate(
+  to: string,
+  name: string,
+  bodyParams: string[],
+  urlButtonParam?: string,
+  languageCode = 'en',
+) {
+  const components: Payload[] = []
+  if (bodyParams.length > 0) {
+    components.push({ type: 'body', parameters: bodyParams.map(text => ({ type: 'text', text: clip(text, LIMITS.body) })) })
+  }
+  if (urlButtonParam) {
+    components.push({ type: 'button', sub_type: 'url', index: 0, parameters: [{ type: 'text', text: urlButtonParam }] })
+  }
+  return send(to, {
+    type: 'template',
+    template: {
+      name,
+      language: { code: languageCode },
+      ...(components.length > 0 ? { components } : {}),
+    },
+  })
+}
+
 /** A message with one button that opens a web page. */
 export function sendLinkButton(to: string, body: string, buttonText: string, url: string) {
   return send(to, {
