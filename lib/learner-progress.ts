@@ -38,12 +38,29 @@ export interface TestProgress {
 }
 
 export interface NextStep {
-  kind: 'practice' | 'final_test' | 'live_notes' | 'k53_quizzes' | 'road_rules' | 'revision'
+  kind: 'practice' | 'final_test' | 'live_notes' | 'k53_quizzes' | 'road_rules' | 'revision' | 'videos'
   title: string
   message: string
   buttonLabel: string
   href: string
   secondaryMessage?: string
+  /** Optional second action (e.g. "Watch study videos") shown beside the primary button. */
+  secondaryHref?: string
+  secondaryButtonLabel?: string
+}
+
+/**
+ * Maps a practice category (as stored in category_scores) to the study notes
+ * that target it, so a struggling learner is sent to the exact material that
+ * fixes their weakest section rather than a generic page.
+ */
+const SECTION_STUDY: Record<string, { href: string; label: string; short: string }> = {
+  'Rules of the Road':     { href: '/live-notes/rules', label: 'Study Rules of the Road',      short: 'Rules of the Road' },
+  'Road Signs & Markings': { href: '/live-notes',       label: 'Study Road Signs & Markings',  short: 'road signs' },
+  'Vehicle Controls':      { href: '/live-notes/k53',   label: 'Study Vehicle Controls',       short: 'vehicle controls' },
+}
+function sectionStudy(category: string | null) {
+  return category ? SECTION_STUDY[category] ?? null : null
 }
 
 export interface LearnerProgress {
@@ -149,6 +166,8 @@ export function buildLearnerProgress(source: ProgressSource): LearnerProgress {
           : `The final test is useful feedback, not a setback. ${weak ? `Your lowest area was ${weak}. ` : ''}Study the Live Notes, review your incorrect answers, and retry the final test when you feel ready.`,
         buttonLabel: 'Study Live Notes',
         href: '/live-notes',
+        secondaryButtonLabel: 'Watch study videos',
+        secondaryHref: '/videos',
       }
     } else if (k53QuizStatus === 'not_started') {
       nextStep = {
@@ -189,15 +208,30 @@ export function buildLearnerProgress(source: ProgressSource): LearnerProgress {
     const latest = tests[0]
     const remaining = Math.max(0, 3 - latest.attempts)
     const lowAfterRepeats = latest.attempts >= 3 && latest.bestPercentage < 75
-    nextStep = {
-      kind: 'practice',
-      title: lowAfterRepeats ? 'Review, then try this test again' : 'Your next step',
-      message: lowAfterRepeats
-        ? `You have completed ${displayTestName(latest.testName, latest.licenceCode)} ${latest.attempts} times. Review your incorrect answers and study the related material before another calm attempt.`
-        : `You have completed this test ${Math.min(latest.attempts, 3)} of 3 times. We recommend writing the same test at least three times. Review your incorrect answers, then try again to strengthen your confidence.${remaining === 0 ? ' You are building strong consistency.' : ''}`,
-      buttonLabel: lowAfterRepeats ? 'Review and Retry Test' : latest.attempts === 2 ? 'Complete Third Attempt' : 'Repeat This Test',
-      href: `/quiz/${latest.courseId}?test=${latest.testNumber}`,
-      secondaryMessage: latest.attempts >= 3 ? crossCodeMessage(mainLicenceCode, codeAttempts, !!source.courseIdsByCode.code14) : undefined,
+    const weakStudy = lowAfterRepeats ? sectionStudy(weakestAcrossAttempts(sorted)) : null
+    if (weakStudy) {
+      // Genuinely struggling after repeated attempts: stop looping the same
+      // test and send them to the material that fixes their weakest section,
+      // with the study videos as a second option, then back to the test.
+      nextStep = {
+        kind: 'live_notes',
+        title: `Struggling with ${weakStudy.short}? Study it, then retry`,
+        message: `You have taken ${displayTestName(latest.testName, latest.licenceCode)} ${latest.attempts} times and your weakest area is ${weakStudy.short}. Work through the notes (or watch a study video), then come back and retry the test — that is how the score moves.`,
+        buttonLabel: weakStudy.label,
+        href: weakStudy.href,
+        secondaryButtonLabel: 'Watch study videos',
+        secondaryHref: '/videos',
+        secondaryMessage: crossCodeMessage(mainLicenceCode, codeAttempts, !!source.courseIdsByCode.code14),
+      }
+    } else {
+      nextStep = {
+        kind: 'practice',
+        title: 'Your next step',
+        message: `You have completed this test ${Math.min(latest.attempts, 3)} of 3 times. We recommend writing the same test at least three times. Review your incorrect answers, then try again to strengthen your confidence.${remaining === 0 ? ' You are building strong consistency.' : ''}`,
+        buttonLabel: latest.attempts === 2 ? 'Complete Third Attempt' : 'Repeat This Test',
+        href: `/quiz/${latest.courseId}?test=${latest.testNumber}`,
+        secondaryMessage: latest.attempts >= 3 ? crossCodeMessage(mainLicenceCode, codeAttempts, !!source.courseIdsByCode.code14) : undefined,
+      }
     }
   } else {
     const code = mainLicenceCode ?? 'code8'

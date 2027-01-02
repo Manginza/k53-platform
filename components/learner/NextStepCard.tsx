@@ -18,9 +18,16 @@ export default function NextStepCard({ nextStep, attemptCount }: { nextStep: Nex
               {nextStep.secondaryMessage}
             </p>
           )}
-          <Link href={nextStep.href} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-blue-800 sm:w-auto">
-            {nextStep.buttonLabel}
-          </Link>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Link href={nextStep.href} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-blue-800 sm:w-auto">
+              {nextStep.buttonLabel}
+            </Link>
+            {nextStep.secondaryHref && nextStep.secondaryButtonLabel && (
+              <Link href={nextStep.secondaryHref} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-blue-200 bg-white px-5 py-3 text-center text-sm font-bold text-blue-700 transition-colors hover:bg-blue-50 sm:w-auto">
+                {nextStep.secondaryButtonLabel}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </section>
