@@ -1,6 +1,6 @@
 import NextStepCard from '@/components/learner/NextStepCard'
 import { displayTestName } from '@/lib/course-label'
-import { formatLicenceCode, type LearnerProgress, type ProgressStatus } from '@/lib/learner-progress'
+import { formatLicenceCode, practiceStreak, readinessLevel, type LearnerProgress, type ProgressStatus } from '@/lib/learner-progress'
 
 const statusLabel = (status: ProgressStatus | 'passed' | 'failed') => ({
   not_started: 'Not started',
@@ -18,6 +18,8 @@ const statusClass = (status: ProgressStatus | 'passed' | 'failed') =>
       : 'bg-gray-100 text-gray-500'
 
 export default function LearnerProgressDashboard({ progress }: { progress: LearnerProgress }) {
+  const readiness = readinessLevel(progress.progressPercentage)
+  const streak = practiceStreak(progress.practiceAttempts)
   const checklist = [
     { label: 'Repeat practice completed', done: progress.tests.some(test => (test.attempts >= 3 && test.bestPercentage >= 75) || test.recentPasses >= 2) },
     { label: 'Final test attempted', done: progress.finalStatus !== 'not_started' },
@@ -37,11 +39,32 @@ export default function LearnerProgressDashboard({ progress }: { progress: Learn
           </div>
           <div className="shrink-0 text-right">
             <div className="text-3xl font-extrabold text-blue-700">{progress.progressPercentage}%</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-blue-600">{readiness.label}</div>
             <div className="text-xs text-gray-400">course readiness</div>
           </div>
         </div>
         <div className="mt-4 h-3 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-valuenow={progress.progressPercentage} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progress.progressPercentage}%` }} />
+        </div>
+        <p className="mt-2 text-sm text-gray-600">{readiness.message}</p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-orange-50 px-4 py-3">
+          <span className="text-2xl" aria-hidden="true">🔥</span>
+          <div className="min-w-0">
+            <div className="text-sm font-extrabold text-gray-900">
+              {streak.current > 0
+                ? `${streak.current}-day practice streak`
+                : 'Start a practice streak today'}
+            </div>
+            <div className="text-xs text-gray-500">
+              {streak.activeToday
+                ? 'You have already practised today — nice work.'
+                : streak.current > 0
+                  ? 'Practise today to keep your streak alive.'
+                  : 'Complete a test today to begin your streak.'}
+              {streak.best > 1 && ` Best streak: ${streak.best} days.`}
+            </div>
+          </div>
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">

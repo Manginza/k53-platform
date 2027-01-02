@@ -299,3 +299,73 @@ function weakestAcrossAttempts(attempts: PracticeAttempt[]): string | null {
 }
 
 export const formatLicenceCode = (code: string) => courseCodeLabel(code) ?? code
+
+// --- Readiness meter + practice streak (study-buddy motivation) -------------
+
+export interface ReadinessLevel {
+  label: string
+  message: string
+}
+
+/** A friendly readiness band for the milestone-based progress percentage. */
+export function readinessLevel(pct: number): ReadinessLevel {
+  if (pct >= 85) return { label: 'Exam ready', message: 'You are tracking well — keep your skills sharp and book your test when you feel confident.' }
+  if (pct >= 60) return { label: 'Nearly there', message: 'Strong progress. A few more focused sessions and you will be exam ready.' }
+  if (pct >= 30) return { label: 'Building up', message: 'Good momentum — keep practising and working through the notes.' }
+  return { label: 'Getting started', message: 'Every session counts. Keep going to build your readiness.' }
+}
+
+export interface StreakInfo {
+  /** Consecutive days up to today/yesterday that had at least one completed attempt. */
+  current: number
+  /** Longest consecutive-day run ever. */
+  best: number
+  /** Whether the learner has already practised today. */
+  activeToday: boolean
+}
+
+// South Africa is UTC+2 (no DST), so bucket activity by SAST calendar day.
+const SAST_OFFSET_MS = 2 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function sastDayKey(ms: number): string {
+  return new Date(ms + SAST_OFFSET_MS).toISOString().slice(0, 10)
+}
+function isConsecutive(earlier: string, later: string): boolean {
+  return Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`) === DAY_MS
+}
+
+/** Daily practice streak derived from completed attempt timestamps. */
+export function practiceStreak(
+  attempts: { completed_at: string | null }[],
+  now: Date = new Date(),
+): StreakInfo {
+  const days = new Set<string>()
+  for (const attempt of attempts) {
+    if (!attempt.completed_at) continue
+    const t = Date.parse(attempt.completed_at)
+    if (!Number.isNaN(t)) days.add(sastDayKey(t))
+  }
+  if (days.size === 0) return { current: 0, best: 0, activeToday: false }
+
+  const sorted = Array.from(days).sort() // ascending YYYY-MM-DD
+  let best = 1
+  let run = 1
+  for (let i = 1; i < sorted.length; i++) {
+    run = isConsecutive(sorted[i - 1], sorted[i]) ? run + 1 : 1
+    if (run > best) best = run
+  }
+
+  const todayKey = sastDayKey(now.getTime())
+  const yesterdayKey = sastDayKey(now.getTime() - DAY_MS)
+  const last = sorted[sorted.length - 1]
+  let current = 0
+  if (last === todayKey || last === yesterdayKey) {
+    current = 1
+    for (let i = sorted.length - 1; i > 0; i--) {
+      if (isConsecutive(sorted[i - 1], sorted[i])) current++
+      else break
+    }
+  }
+  return { current, best, activeToday: days.has(todayKey) }
+}
