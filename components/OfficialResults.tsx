@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import ResultAdvisory from '@/components/learner/ResultAdvisory'
+import UpgradeCard from '@/components/learner/UpgradeCard'
 import type { QuizQuestion } from '@/lib/types'
 import {
   PAID_SECTION_ORDER,
@@ -27,6 +28,8 @@ export default function OfficialResults({
   testNumber,
   submissionKey,
   paperSeed,
+  offerUpgrade = false,
+  isLoggedIn = false,
 }: {
   questions: QuizQuestion[]
   answers: Record<number, Option | undefined>
@@ -35,6 +38,8 @@ export default function OfficialResults({
   testNumber: number
   submissionKey: string
   paperSeed?: number
+  offerUpgrade?: boolean
+  isLoggedIn?: boolean
 }) {
   const [showReview, setShowReview] = useState(false)
   const sections = scorePaper(questions, answers)
@@ -99,6 +104,8 @@ export default function OfficialResults({
             })}
           </div>
         )}
+
+        {offerUpgrade && <UpgradeCard passed={sections.passed} isLoggedIn={isLoggedIn} />}
 
         <div className="mb-6">
           <ResultAdvisory

@@ -13,12 +13,10 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import BuyAccessButton from '@/components/BuyAccessButton'
+import CodeChooser from '@/components/free-test/CodeChooser'
 import TrackOnView from '@/components/TrackOnView'
 import { getAccessStatus } from '@/lib/access-cache'
-import {
-  ACCESS_DISCOUNT_LABEL, ACCESS_DURATION_DAYS, ACCESS_PRICE, ACCESS_PRICE_ORIGINAL, WHATSAPP_LINK,
-} from '@/lib/contact'
+import { ACCESS_PRICE, WHATSAPP_LINK } from '@/lib/contact'
 import { PRACTICE_BANK, PRACTICE_BANK_COUNT } from '@/lib/k53/bank'
 import {
   browserStore,
@@ -38,7 +36,6 @@ import { CONTROLS_DIAGRAM, FULL_TEST_URL } from '@/lib/k53-sample-questions'
 
 const LETTERS: Letter[] = ['A', 'B', 'C']
 const SECONDS_PER_QUESTION = 60
-const UNLOCK_LABEL = `Unlock unlimited tests for ${ACCESS_PRICE}`
 
 function formatTimer(seconds: number): string {
   const safe = Math.max(seconds, 0)
@@ -418,15 +415,8 @@ function RetryResults({
         >
           Retake the {FREE_TOTAL} free questions
         </button>
-        <p className="text-xs leading-relaxed text-gray-500">
-          Want the full course now? Unlock unlimited {MOCK_TOTAL}-question papers and the rest of the {PRACTICE_BANK_COUNT}-question
-          bank for {ACCESS_PRICE} ({ACCESS_DURATION_DAYS} days). That also includes the Code 8 and Code 10, 11 &amp; 14 timed tests,
-          study notes, PDFs and videos.
-        </p>
+        <CodeChooser heading="Or take a real code test — the first one is free" />
         <div className="grid gap-2 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <BuyAccessButton variant="secondary" label={`Unlock full access for ${ACCESS_PRICE}`} />
-          </div>
           <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
             Try each full test once
           </Link>
@@ -468,33 +458,10 @@ function UnlockOffer({
           </>
         ) : null}
         <p className="text-sm leading-relaxed text-gray-800">
-          Congratulations. You have shown you can handle this free practice test. The next step is full access:
-          unlimited {MOCK_TOTAL}-question papers (28 rules, 28 signs and 8 controls) and the rest of the {PRACTICE_BANK_COUNT}-question
-          bank, plus the Code 8 and Code 10, 11 &amp; 14 timed tests, study notes, PDFs and videos.
+          Congratulations — you are ready for a real, timed test in the exam format. Choose the licence you are
+          writing below and take your <strong>first code test free</strong>. You only pay once you have tried it.
         </p>
-        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-brand-700">{ACCESS_DISCOUNT_LABEL} when you unlock today</p>
-          <dl className="mt-3 space-y-1.5 text-sm">
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-gray-600">Regular price</dt>
-              <dd className="font-semibold tabular-nums text-gray-500 line-through">{ACCESS_PRICE_ORIGINAL}</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3">
-              <dt className="text-gray-600">Your discount</dt>
-              <dd className="font-semibold tabular-nums text-green-700">R51</dd>
-            </div>
-            <div className="flex items-center justify-between gap-3 border-t border-brand-200 pt-2">
-              <dt className="font-bold text-gray-900">Unlock full access</dt>
-              <dd className="text-lg font-extrabold tabular-nums text-brand-800">{ACCESS_PRICE}</dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-xs text-gray-600">
-            {ACCESS_PRICE} for {ACCESS_DURATION_DAYS} days of full access. Checkout uses the same card payment as the pricing page.
-          </p>
-        </div>
-        <div data-track="cta_click" data-track-location="free_28_unlock">
-          <BuyAccessButton label={UNLOCK_LABEL} />
-        </div>
+        <CodeChooser heading="Choose your licence and start your first test free" />
         <div className="grid gap-2 sm:grid-cols-2">
           <Link href={FULL_TEST_URL} className="rounded-xl border-2 border-gray-200 px-5 py-3 text-center text-sm font-bold text-gray-800 hover:bg-gray-50">
             Try each full test once

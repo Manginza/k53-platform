@@ -12,6 +12,7 @@ import LearnPanel from '@/components/learn/LearnPanel'
 import { useQuestionAttempt } from '@/components/learn/useQuestionAttempt'
 import type { QuestionExplanation } from '@/lib/learn-mode-logic'
 import OfficialResults from '@/components/OfficialResults'
+import UpgradeCard from '@/components/learner/UpgradeCard'
 import { isMotorcycleQuestion, isFreeControlId, MOTORCYCLE_CONTROLS, PAID_DRAW, SECTION_LABEL, SPLIT_PASS_MARK, resolvePaidSection } from '@/lib/quiz-format'
 import { track } from '@/lib/analytics'
 
@@ -152,6 +153,12 @@ interface Props {
   explanations?: Record<number, QuestionExplanation>
   /** Whether the visitor is signed in (first-time tracking only works then). */
   isLoggedIn?: boolean
+  /**
+   * Set when this is the free first code test taken without paid access: the
+   * results screen shows the personalised "unlock full access" card (and a
+   * free-account invite when not signed in). Paid visitors never see it.
+   */
+  offerUpgrade?: boolean
 }
 
 /** mm:ss formatter for the countdown pill. */
@@ -171,6 +178,8 @@ function StandardResultsScreen({
   courseTitle,
   testNumber,
   submissionKey,
+  offerUpgrade = false,
+  isLoggedIn = false,
 }: {
   questions:   QuizQuestion[]
   answers:     AnswerMap
@@ -178,6 +187,8 @@ function StandardResultsScreen({
   courseTitle: string
   testNumber: number
   submissionKey: string
+  offerUpgrade?: boolean
+  isLoggedIn?: boolean
 }) {
   const [showReview, setShowReview] = useState(false)
 
@@ -221,6 +232,8 @@ function StandardResultsScreen({
             <div className="text-xs text-gray-500 mt-1">Total</div>
           </div>
         </div>
+
+        {offerUpgrade && <UpgradeCard passed={passed} isLoggedIn={isLoggedIn} />}
 
         <div className="mb-6">
           <ResultAdvisory
@@ -318,7 +331,7 @@ function explainerText(q: { id: number; explanation?: string | null }): string |
   return EXPLAINERS_ENABLED ? (EXPLANATIONS[q.id] ?? q.explanation ?? undefined) : undefined
 }
 
-export default function QuizClient({ questions, courseTitle, courseId, testNumber, isPremium, initialSeconds, splitScoring = false, paperSeed, trialSeconds, trialCta = false, explanations = {}, isLoggedIn = false }: Props) {
+export default function QuizClient({ questions, courseTitle, courseId, testNumber, isPremium, initialSeconds, splitScoring = false, paperSeed, trialSeconds, trialCta = false, explanations = {}, isLoggedIn = false, offerUpgrade = false }: Props) {
   const isTrial = !isPremium && trialSeconds != null
   const { record: recordAttempt } = useQuestionAttempt()
   const [learnOpen, setLearnOpen] = useState(false)
@@ -493,6 +506,8 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
         testNumber={testNumber}
         submissionKey={submissionKey}
         paperSeed={paperSeed}
+        offerUpgrade={offerUpgrade}
+        isLoggedIn={isLoggedIn}
       />
     ) : (
       <StandardResultsScreen
@@ -502,6 +517,8 @@ export default function QuizClient({ questions, courseTitle, courseId, testNumbe
         courseTitle={courseTitle}
         testNumber={testNumber}
         submissionKey={submissionKey}
+        offerUpgrade={offerUpgrade}
+        isLoggedIn={isLoggedIn}
       />
     )
   }
