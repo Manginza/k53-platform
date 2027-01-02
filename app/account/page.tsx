@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase-server'
 import { hasFullAccess } from '@/lib/access'
 import { loadLearnerProgress } from '@/lib/learner-progress-server'
+import { reviewQuestionIds } from '@/lib/review-deck-server'
 import LearnerProgressDashboard from '@/components/learner/LearnerProgressDashboard'
 
 export const dynamic = 'force-dynamic'
@@ -34,7 +35,7 @@ export default async function AccountPage() {
     )
   }
 
-  const [{ data: grant }, premium, progress] = await Promise.all([
+  const [{ data: grant }, premium, progress, reviewIds] = await Promise.all([
     supabase
       .from('access_grants')
       .select('expires_at, source')
@@ -42,7 +43,9 @@ export default async function AccountPage() {
       .maybeSingle(),
     hasFullAccess(),
     loadLearnerProgress(supabase, user.id),
+    reviewQuestionIds(supabase, user.id),
   ])
+  const reviewCount = reviewIds.length
   const expiresAt = grant?.expires_at ?? null
   const lifetime = !!grant && !expiresAt
   const days = expiresAt
@@ -132,6 +135,14 @@ export default async function AccountPage() {
           <div className="text-2xl mb-1">📝</div>
           <div className="text-sm font-semibold text-gray-800">Practice tests</div>
         </Link>
+        {premium && (
+          <Link href="/review" className="bg-white rounded-2xl shadow-md p-4 text-center hover:shadow-lg transition-shadow">
+            <div className="text-2xl mb-1">🎯</div>
+            <div className="text-sm font-semibold text-gray-800">
+              Review mistakes{reviewCount > 0 ? ` (${reviewCount})` : ''}
+            </div>
+          </Link>
+        )}
         <Link href="/affiliate" className="bg-white rounded-2xl shadow-md p-4 text-center hover:shadow-lg transition-shadow">
           <div className="text-2xl mb-1">🤝</div>
           <div className="text-sm font-semibold text-gray-800">Affiliate dashboard</div>
