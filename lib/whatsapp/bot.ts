@@ -672,8 +672,17 @@ async function answer(db: Db, user: WaUser, s: Session, letter: Letter, position
 async function stop(db: Db, user: WaUser): Promise<void> {
   const open = await openSession(db, user.wa_id)
   if (!open) {
-    await mustSend(await sendText(user.wa_id, 'There is no test running.'), 'no-test note')
-    return sendMenu(db, user)
+    // No active test: treat STOP as opting out of proactive study reminders.
+    try {
+      await db.from('wa_users').update({ nudges_opt_in: false }).eq('wa_id', user.wa_id)
+    } catch (error) {
+      console.warn('[whatsapp] could not clear nudge opt-in', error instanceof Error ? error.message : error)
+    }
+    await mustSend(
+      await sendText(user.wa_id, "You won't get study reminders. Type MENU any time to practise, or turn reminders back on in My Account."),
+      'stop-reminders note',
+    )
+    return
   }
   return endAndReport(db, user, open, 'stopped')
 }

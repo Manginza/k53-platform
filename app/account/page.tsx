@@ -11,6 +11,7 @@ import { hasFullAccess } from '@/lib/access'
 import { loadLearnerProgress } from '@/lib/learner-progress-server'
 import { reviewQuestionIds } from '@/lib/review-deck-server'
 import LearnerProgressDashboard from '@/components/learner/LearnerProgressDashboard'
+import NudgePreferenceToggle from '@/components/learner/NudgePreferenceToggle'
 
 export const dynamic = 'force-dynamic'
 
@@ -46,6 +47,12 @@ export default async function AccountPage() {
     reviewQuestionIds(supabase, user.id),
   ])
   const reviewCount = reviewIds.length
+
+  // WhatsApp reminders: only meaningful once the number is linked. Resilient to
+  // migration 37 not being applied yet (missing column → toggle simply hidden).
+  const waRes = await supabase.from('wa_users').select('wa_id, nudges_opt_in').eq('user_id', user.id).maybeSingle()
+  const waLinked = !waRes.error && !!waRes.data
+  const waOptIn = waLinked && (waRes.data as { nudges_opt_in?: boolean } | null)?.nudges_opt_in === true
   const expiresAt = grant?.expires_at ?? null
   const lifetime = !!grant && !expiresAt
   const days = expiresAt
@@ -128,6 +135,24 @@ export default async function AccountPage() {
           </>
         )}
       </div>
+
+      {/* WhatsApp study reminders */}
+      {waLinked ? (
+        <NudgePreferenceToggle initialOptIn={waOptIn} />
+      ) : (
+        <div className="rounded-2xl bg-white p-6 shadow-md">
+          <div className="flex items-center gap-2">
+            <span className="text-xl" aria-hidden="true">💬</span>
+            <h3 className="font-bold text-gray-900">WhatsApp study reminders</h3>
+          </div>
+          <p className="mt-1 text-sm text-gray-500">
+            Link your WhatsApp number to practise on WhatsApp and turn on optional study reminders.
+          </p>
+          <Link href="/whatsapp/link" className="mt-4 inline-block rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors">
+            Link my WhatsApp
+          </Link>
+        </div>
+      )}
 
       {/* Quick links */}
       <div className="grid grid-cols-2 gap-3">

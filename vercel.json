@@ -8,6 +8,10 @@
     {
       "path": "/api/cron/abandoned-checkout",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/nudges",
+      "schedule": "0 16 * * *"
     }
   ]
 }
