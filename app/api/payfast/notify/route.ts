@@ -32,8 +32,12 @@ import {
   screenPayfastItn,
   type PayfastItnDecision,
 } from '@/lib/payfast'
+import { payfastGapNeedsAlert, sendPayfastGrantAlert } from '@/lib/payfast-alert'
 
 export const dynamic = 'force-dynamic'
+
+/** Public site origin for links inside the admin alert email. */
+const ALERT_ORIGIN = (process.env.AUTH_REDIRECT_ORIGIN || 'https://www.skdriving.co.za').replace(/\/+$/, '')
 
 function itnResponse(decision: Exclude<PayfastItnDecision, { action: 'grant' }>): NextResponse {
   if (decision.action === 'reject' || decision.action === 'retry') {
@@ -59,6 +63,37 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid signature.' }, { status: 400 })
   }
 
+  // Signature is valid, so the notice genuinely came from our merchant config.
+  // Keep the raw field values for the "paid but not granted" admin alert.
+  const data = new Map<string, string>()
+  for (const [key, value] of fieldsBeforeSignature(fields).data) data.set(key, value.trim())
+  const paymentStatus = data.get('payment_status') ?? ''
+  const alertContext = {
+    paymentId: data.get('m_payment_id') ?? '',
+    pfPaymentId: data.get('pf_payment_id') ?? '',
+    amountGrossZar: data.get('amount_gross') ?? data.get('amount') ?? '',
+  }
+
+  /**
+   * Alerts the admins when a likely-paid notice did not grant access. The
+   * 'source' reason is only alerted on a COMPLETE payment — a signed but
+   * non-complete notice from an odd IP is not a lost sale. Best effort: never
+   * blocks or changes the response.
+   */
+  async function alertGap(reason: string, who?: { sessionUserId?: string | null; paidUserId?: string | null }) {
+    if (!payfastGapNeedsAlert(reason)) return
+    if (reason === 'source' && paymentStatus !== 'COMPLETE') return
+    await sendPayfastGrantAlert({
+      baseUrl: ALERT_ORIGIN,
+      reason,
+      paymentId: alertContext.paymentId,
+      pfPaymentId: alertContext.pfPaymentId || null,
+      amountGrossZar: alertContext.amountGrossZar || null,
+      sessionUserId: who?.sessionUserId ?? null,
+      paidUserId: who?.paidUserId ?? null,
+    })
+  }
+
   const sourceAllowed = await isPayfastSourceIp(payfastCallerIp(req.headers))
   const screened = screenPayfastItn(fields, {
     passphrase: credentials.passphrase,
@@ -72,6 +107,7 @@ export async function POST(req: NextRequest) {
     } else {
       console.warn('[payfast/notify] ignored', { reason: screened.decision.reason })
     }
+    if ('reason' in screened.decision) await alertGap(screened.decision.reason)
     return itnResponse(screened.decision)
   }
 
@@ -90,6 +126,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Temporary failure.' }, { status: 503 })
   }
 
+  const sessionUserId = typeof sessionRes.data?.user_id === 'string' ? sessionRes.data.user_id : null
   const serverStatus = await confirmPayfastItn(
     payfastParamString(fieldsBeforeSignature(fields).data),
     isPayfastSandbox(),
@@ -97,7 +134,7 @@ export async function POST(req: NextRequest) {
   const decision = finalizePayfastItn(facts, {
     serverStatus,
     alreadyApplied: Boolean(ledgerRes.data),
-    sessionUserId: typeof sessionRes.data?.user_id === 'string' ? sessionRes.data.user_id : null,
+    sessionUserId,
   })
   if (decision.action !== 'grant') {
     console.warn('[payfast/notify] not granting', {
@@ -105,6 +142,7 @@ export async function POST(req: NextRequest) {
       action: decision.action,
       reason: 'reason' in decision ? decision.reason : undefined,
     })
+    if ('reason' in decision) await alertGap(decision.reason, { sessionUserId, paidUserId: facts.userId })
     return itnResponse(decision)
   }
 
@@ -150,6 +188,7 @@ export async function POST(req: NextRequest) {
       paymentId: decision.mPaymentId,
       error: error instanceof Error ? error.message : String(error),
     })
+    await alertGap('grant_failed', { sessionUserId, paidUserId: decision.userId })
     return NextResponse.json({ error: 'Access grant failed.' }, { status: 500 })
   }
 
